@@ -16,9 +16,11 @@ const config: Phaser.Types.Core.GameConfig = {
     width: 1280,
     height: 720,
     min: {
-      width: 640,
-      height: 360,
+      width: 960,
+      height: 540,
     },
+    expandParent: true,
+    resizeInterval: 100,
   },
   render: {
     antialias: true,

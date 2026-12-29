@@ -144,7 +144,7 @@ export class VillageScene extends Phaser.Scene {
       backgroundColor: '#1f2937cc',
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
-    this.createTouchControls();
+    if (this.sys.game.device.input.touch) this.createTouchControls();
 
     void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome, data.mapEvent, data.areaId);
   }

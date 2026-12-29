@@ -72,7 +72,7 @@ export class MapScene extends Phaser.Scene {
     this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as typeof this.wasd;
     this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.exitKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-    this.createTouchControls();
+    if (this.sys.game.device.input.touch) this.createTouchControls();
   }
 
   update(): void {
