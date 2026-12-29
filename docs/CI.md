@@ -1,0 +1,15 @@
+# CI 流程
+
+GitHub Actions 配置位于 `.github/workflows/ci.yml`。
+
+触发条件：
+
+- 推送到 `main` 或 `master`
+- 针对 `main` 或 `master` 创建 Pull Request
+
+自动步骤：
+
+1. 使用 Node.js 20
+2. 使用 `npm ci` 安装锁定版本依赖
+3. 运行 Vitest 数据校验、任务系统、技能、商店和存档迁移测试
+4. 运行 `npm run build` 检查生产构建
