@@ -144,6 +144,7 @@ export class VillageScene extends Phaser.Scene {
       backgroundColor: '#1f2937cc',
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
+    this.createTouchControls();
 
     void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome, data.mapEvent, data.areaId);
   }
@@ -367,6 +368,27 @@ export class VillageScene extends Phaser.Scene {
 
     this.player.setPosition(nextX, nextY);
     this.statusText.setText(`状态：探索中  X ${Math.round(nextX)}  Y ${Math.round(nextY)}`);
+  }
+
+  private moveBy(dx: number, dy: number): void {
+    const length = Math.hypot(dx, dy);
+    const nextX = Phaser.Math.Clamp(this.player.x + (dx / length) * 22, 56, this.scale.width - 56);
+    const nextY = Phaser.Math.Clamp(this.player.y + (dy / length) * 22, 116, this.scale.height - 88);
+    const body = new Phaser.Geom.Circle(nextX, nextY, 22);
+    if (!this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(body, obstacle))) this.player.setPosition(nextX, nextY);
+  }
+
+  private createTouchControls(): void {
+    const make = (x: number, y: number, label: string, action: () => void): void => {
+      const button = this.add.text(x, y, label, { fontFamily: 'sans-serif', fontSize: '24px', color: '#fff', backgroundColor: '#0f172acc', padding: { x: 14, y: 9 } }).setOrigin(0.5).setScrollFactor(0).setInteractive();
+      button.on('pointerdown', action);
+    };
+    const bottom = this.scale.height - 118;
+    make(82, bottom, '◀', () => this.moveBy(-1, 0));
+    make(150, bottom - 48, '▲', () => this.moveBy(0, -1));
+    make(150, bottom + 48, '▼', () => this.moveBy(0, 1));
+    make(218, bottom, '▶', () => this.moveBy(1, 0));
+    make(this.scale.width - 100, bottom, '交互', () => this.interactKey && this.interactKey.emit('down'));
   }
 
   private async saveGame(): Promise<void> {
