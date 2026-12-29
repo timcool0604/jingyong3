@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "verify:dist": "node scripts/verify-dist.mjs",
+    "test:e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.10.1",
     "jsdom": "^31.3.0",
     "phaser3spectorjs": "^0.0.8",

@@ -99,7 +99,7 @@ export class MapScene extends Phaser.Scene {
   update(): void {
     this.updateEnemyRespawn();
     if (Phaser.Input.Keyboard.JustDown(this.exitKey)) {
-      this.scene.start('VillageScene', { areaId: this.areaId });
+      this.scene.start('VillageScene');
       return;
     }
     this.movePlayer();

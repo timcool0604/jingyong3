@@ -24,6 +24,8 @@
 - [x] 支持 NPC 多条件对话分支
 - [x] 添加地图敌人倒计时重生
 - [x] 添加无头 Phaser 场景生命周期测试
+- [x] 添加 Playwright 浏览器端测试配置
+- [x] 覆盖 Village、Battle、Map 场景浏览器流程
 
 ### 待办
 
