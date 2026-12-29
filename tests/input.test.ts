@@ -27,4 +27,9 @@ describe('快捷键系统', () => {
     expect(manager.get('shop')).toBe('P');
     expect(manager.importConfig('{"version":1,"bindings":{"shop":"I"}}')).toContain('重复键位');
   });
+  it('所有动作都有可见名称并可完成配置往返', () => {
+    const manager = new InputManager();
+    for (const action of manager.actions()) expect(manager.label(action).length).toBeGreaterThan(0);
+    expect(manager.importConfig(manager.exportConfig())).toBeNull();
+  });
 });

@@ -75,7 +75,7 @@ export class MapScene extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = { up: this.inputManager.createKey(this, 'up'), down: this.inputManager.createKey(this, 'down'), left: this.inputManager.createKey(this, 'left'), right: this.inputManager.createKey(this, 'right') };
     this.interactKey = this.inputManager.createKey(this, 'interact');
-    this.exitKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    this.exitKey = this.inputManager.createKey(this, 'cancel');
     if (this.sys.game.device.input.touch) this.createTouchControls();
     this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: Phaser.GameObjects.GameObject[], _dx: number, dy: number) => {
       const current = DesktopSettings.getZoom();

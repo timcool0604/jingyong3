@@ -103,21 +103,21 @@ export class VillageScene extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = { up: this.inputManager.createKey(this, 'up'), down: this.inputManager.createKey(this, 'down'), left: this.inputManager.createKey(this, 'left'), right: this.inputManager.createKey(this, 'right') };
     this.interactKey = this.inputManager.createKey(this, 'interact');
-    this.menuKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    this.menuKey = this.inputManager.createKey(this, 'cancel');
     this.battleKey = this.inputManager.createKey(this, 'battle');
     this.saveKey = this.inputManager.createKey(this, 'save');
     this.loadKey = this.inputManager.createKey(this, 'load');
     this.questKey = this.inputManager.createKey(this, 'quest');
     this.inventoryKey = this.inputManager.createKey(this, 'inventory');
-    this.equipKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K);
-    this.armorKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.J);
-    this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
+    this.equipKey = this.inputManager.createKey(this, 'equipWeapon');
+    this.armorKey = this.inputManager.createKey(this, 'equipArmor');
+    this.healKey = this.inputManager.createKey(this, 'heal');
     this.skillKey = this.inputManager.createKey(this, 'skills');
     this.shopKey = this.inputManager.createKey(this, 'shop');
     this.mapKey = this.inputManager.createKey(this, 'map');
-    this.learnSkillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
-    this.learnSkillKey2 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
-    this.learnSkillKey3 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
+    this.learnSkillKey = this.inputManager.createKey(this, 'learn1');
+    this.learnSkillKey2 = this.inputManager.createKey(this, 'learn2');
+    this.learnSkillKey3 = this.inputManager.createKey(this, 'learn3');
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
