@@ -22,10 +22,13 @@ export class VillageScene extends Phaser.Scene {
   private battleKey!: Phaser.Input.Keyboard.Key;
   private saveKey!: Phaser.Input.Keyboard.Key;
   private loadKey!: Phaser.Input.Keyboard.Key;
+  private questKey!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
   private readonly questManager = new QuestManager();
+  private questPanel?: Phaser.GameObjects.Rectangle;
+  private questLogText?: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
   private dialogueName?: Phaser.GameObjects.Text;
   private dialogueText?: Phaser.GameObjects.Text;
@@ -36,6 +39,8 @@ export class VillageScene extends Phaser.Scene {
   private obstacles: Phaser.Geom.Rectangle[] = [];
   private readonly npc = { x: 790, y: 360, name: '村口老人' };
   private readonly bandit = { x: 1000, y: 360, name: '山贼' };
+  private readonly ferry = { x: 1120, y: 360, name: '渡口船夫' };
+  private dialogueQuestId?: string;
   private readonly dialogue = [
     '年轻人，欢迎来到青石村。江湖的路，从这里开始。',
     '往东走是渡口，往西走是山道。先熟悉脚下的路吧。',
@@ -55,6 +60,7 @@ export class VillageScene extends Phaser.Scene {
     this.createPlayer(centerX - 210, centerY + 115);
     this.createNpc();
     this.createBandit();
+    this.createFerry();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as DirectionKeys;
@@ -63,6 +69,7 @@ export class VillageScene extends Phaser.Scene {
     this.battleKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B);
     this.saveKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F5);
     this.loadKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F9);
+    this.questKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
@@ -98,6 +105,19 @@ export class VillageScene extends Phaser.Scene {
   }
 
   update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.questKey)) {
+      this.toggleQuestLog();
+      return;
+    }
+    if (this.questPanel) return;
+    if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
+      void this.saveGame();
+      return;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.loadKey)) {
+      void this.loadGame();
+      return;
+    }
     if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
       this.scene.start('MenuScene');
       return;
@@ -112,7 +132,11 @@ export class VillageScene extends Phaser.Scene {
 
     const npcDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y);
     const banditDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.bandit.x, this.bandit.y);
-    if (banditDistance < 105) {
+    const ferryDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.ferry.x, this.ferry.y);
+    if (ferryDistance < 105 && this.questManager.get(QUEST_IDS.ferryLetter)?.status === 'active') {
+      this.hintText.setText('按 E 向渡口船夫送信 · Q 查看任务 · F5 保存');
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.completeFerryQuest();
+    } else if (banditDistance < 105) {
       this.hintText.setText('按 E 与山贼交战 · B 直接进入战斗 · F5 保存 · F9 读档');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey) || Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
     } else if (npcDistance < 92) {
@@ -206,6 +230,19 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 5, y: 2 },
     }).setOrigin(0.5);
   }
+
+  private createFerry(): void {
+    this.add.rectangle(this.ferry.x, this.ferry.y + 20, 70, 28, 0x92400e);
+    this.add.circle(this.ferry.x, this.ferry.y - 8, 23, 0x0891b2);
+    this.add.circle(this.ferry.x, this.ferry.y - 13, 11, 0xcffafe).setAlpha(0.85);
+    this.add.text(this.ferry.x, this.ferry.y + 44, this.ferry.name, {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '15px',
+      color: '#ecfeff',
+      backgroundColor: '#164e63aa',
+      padding: { x: 5, y: 2 },
+    }).setOrigin(0.5);
+  }
   private movePlayer(): void {
     let x = 0;
     let y = 0;
@@ -232,6 +269,7 @@ export class VillageScene extends Phaser.Scene {
       savedAt: new Date().toISOString(),
       player: { x: this.player.x, y: this.player.y },
       quests: this.questManager.snapshot(),
+      playerProgress: this.questManager.getProgress(),
     };
     await SaveManager.save(data);
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
@@ -240,7 +278,7 @@ export class VillageScene extends Phaser.Scene {
   private async loadGame(questEvent?: string): Promise<void> {
     const data = await SaveManager.load();
     if (data && data.version === 1 && data.scene === 'VillageScene') {
-      this.questManager.restore(data.quests as QuestSnapshot | undefined);
+      this.questManager.restore(data.quests as QuestSnapshot | undefined, data.playerProgress);
       const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
       const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
       const playerBounds = new Phaser.Geom.Circle(x, y, 22);
@@ -252,10 +290,10 @@ export class VillageScene extends Phaser.Scene {
       this.statusText.setText('状态：探索中');
     }
     if (questEvent) {
-      const changed = this.questManager.applyEvent(questEvent);
-      if (changed) {
+      const result = this.questManager.applyEvent(questEvent);
+      if (result) {
         this.updateQuestText();
-        this.statusText.setText('状态：任务完成，已击退山贼');
+        this.statusText.setText(`状态：完成「${result.quest.title}」，获得 ${result.reward.gold} 金、声望 +${result.reward.reputation}`);
         await this.saveGame();
       }
     } else {
@@ -267,16 +305,29 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private openDialogue(): void {
-    const quest = this.questManager.get(QUEST_IDS.banditProblem);
-    this.currentDialogue = quest?.status === 'available'
-      ? [
+    const available = this.questManager.getAvailableQuests()[0];
+    const banditQuest = this.questManager.get(QUEST_IDS.banditProblem);
+    const ferryQuest = this.questManager.get(QUEST_IDS.ferryLetter);
+    this.dialogueQuestId = available?.id;
+    if (available?.id === QUEST_IDS.banditProblem) {
+      this.currentDialogue = [
         '年轻人，欢迎来到青石村。江湖的路，从这里开始。',
         '村外的山贼近来骚扰村民，若你愿意，请替我们把他们赶走。',
         '按 E 结束交谈并接受任务“驱逐山贼”。',
-      ]
-      : quest?.status === 'active'
-        ? ['山贼还在村外徘徊。击退他们，村民就能安心生活。', '任务目标：击败山贼。']
-        : ['多谢少侠出手相助，青石村又恢复了往日的安宁。'];
+      ];
+    } else if (available?.id === QUEST_IDS.ferryLetter) {
+      this.currentDialogue = [
+        '少侠，多亏你赶走山贼。东边渡口还有一封急信，请交给船夫。',
+        '渡口就在村子的东侧，船夫会在那里等你。',
+        '按 E 结束交谈并接受任务“渡口送信”。',
+      ];
+    } else if (banditQuest?.status === 'active') {
+      this.currentDialogue = ['山贼还在村外徘徊。击退他们，村民就能安心生活。', '任务目标：击败山贼。'];
+    } else if (ferryQuest?.status === 'active') {
+      this.currentDialogue = ['信件交给船夫了吗？他就在东边渡口。', '任务目标：向渡口船夫送信。'];
+    } else {
+      this.currentDialogue = ['多谢少侠出手相助，青石村又恢复了往日的安宁。'];
+    }
     this.dialogueOpen = true;
     this.dialogueStep = 0;
     this.dialoguePanel = this.add.rectangle(this.scale.width / 2, this.scale.height - 144, this.scale.width - 110, 168, 0x111827, 0.96)
@@ -304,11 +355,11 @@ export class VillageScene extends Phaser.Scene {
   private advanceDialogue(): void {
     this.dialogueStep += 1;
     if (this.dialogueStep >= this.currentDialogue.length) {
-      if (this.questManager.get(QUEST_IDS.banditProblem)?.status === 'available') {
-        this.questManager.accept(QUEST_IDS.banditProblem);
+      if (this.dialogueQuestId && this.questManager.accept(this.dialogueQuestId)) {
+        const quest = this.questManager.getDefinition(this.dialogueQuestId);
         this.updateQuestText();
         void this.saveGame();
-        this.statusText.setText('状态：已接受任务“驱逐山贼”');
+        this.statusText.setText(`状态：已接受任务“${quest?.title ?? ''}”`);
       }
       this.closeDialogue();
       return;
@@ -318,6 +369,41 @@ export class VillageScene extends Phaser.Scene {
 
   private updateQuestText(): void {
     this.questText?.setText(this.questManager.getDisplayText());
+  }
+
+  private completeFerryQuest(): void {
+    const result = this.questManager.applyEvent('letter_delivered');
+    if (!result) return;
+    this.updateQuestText();
+    this.statusText.setText(`状态：完成「${result.quest.title}」，获得 ${result.reward.gold} 金、声望 +${result.reward.reputation}`);
+    void this.saveGame();
+  }
+
+  private toggleQuestLog(): void {
+    if (this.questPanel) {
+      this.questPanel.destroy();
+      this.questLogText?.destroy();
+      this.questPanel = undefined;
+      this.questLogText = undefined;
+      return;
+    }
+    const progress = this.questManager.getProgress();
+    this.questPanel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 700, 420, 0x0f172a, 0.97)
+      .setStrokeStyle(2, 0xfbbf24);
+    this.questLogText = this.add.text(this.scale.width / 2 - 300, this.scale.height / 2 - 170, [
+      '任务日志',
+      '',
+      ...this.questManager.getLogLines(),
+      '',
+      `金钱：${progress.gold}    声望：${progress.reputation}`,
+      '',
+      '按 Q 关闭任务日志',
+    ].join('\n'), {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '20px',
+      color: '#f8fafc',
+      lineSpacing: 12,
+    });
   }
 
   private closeDialogue(): void {

@@ -1,4 +1,4 @@
-import type { QuestSnapshot } from '../systems/QuestManager';
+import type { PlayerProgress, QuestSnapshot } from '../systems/QuestManager';
 
 export interface SaveData {
   version: 1;
@@ -9,6 +9,7 @@ export interface SaveData {
     y: number;
   };
   quests: QuestSnapshot;
+  playerProgress: PlayerProgress;
 }
 
 const DATABASE_NAME = 'jy3-remake';
@@ -77,6 +78,8 @@ export class SaveManager {
     });
   }
 }
+
+
 
 
 
