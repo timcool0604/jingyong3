@@ -51,6 +51,7 @@ export interface PlayerSnapshot {
   reputation: number;
   inventory: InventoryItem[];
   equipment: EquipmentState;
+  purchaseHistory: Record<string, number>;
 }
 
 export class PlayerStateManager {
@@ -61,13 +62,14 @@ export class PlayerStateManager {
     experienceToNext: 100,
     skillPoints: 0,
     skills: ['basic_attack'],
-    gold: 0,
+    gold: 50,
     reputation: 0,
     inventory: [
       { id: 'iron_sword', name: '精铁剑', quantity: 1, type: 'weapon', attack: 6 },
       { id: 'healing_herb', name: '金疮药', quantity: 2, type: 'consumable', heal: 25 },
     ],
     equipment: {},
+    purchaseHistory: {},
   };
 
   restore(snapshot?: Partial<PlayerSnapshot>): void {
@@ -82,6 +84,7 @@ export class PlayerStateManager {
     if (typeof snapshot.reputation === 'number') this.state.reputation = snapshot.reputation;
     if (snapshot.inventory) this.state.inventory = snapshot.inventory.map((item) => ({ ...item }));
     if (snapshot.equipment) this.state.equipment = { ...snapshot.equipment };
+    if (snapshot.purchaseHistory) this.state.purchaseHistory = { ...snapshot.purchaseHistory };
   }
 
   getSnapshot(): PlayerSnapshot {
@@ -167,6 +170,31 @@ export class PlayerStateManager {
     const existing = this.state.inventory.find((entry) => entry.id === item.id);
     if (existing) existing.quantity += item.quantity;
     else this.state.inventory.push({ ...item });
+  }
+
+  spendGold(amount: number): boolean {
+    if (amount < 0 || this.state.gold < amount) return false;
+    this.state.gold -= amount;
+    return true;
+  }
+
+  recordPurchase(itemId: string): void {
+    this.state.purchaseHistory[itemId] = (this.state.purchaseHistory[itemId] ?? 0) + 1;
+  }
+
+  purchase(item: InventoryItem & { price: number }): boolean {
+    if (!this.spendGold(item.price)) return false;
+    this.addItem({ ...item, quantity: 1 });
+    this.recordPurchase(item.id);
+    return true;
+  }
+
+  equipBest(type: 'weapon' | 'armor'): InventoryItem | undefined {
+    const items = this.state.inventory.filter((item) => item.type === type && item.quantity > 0);
+    const best = items.sort((a, b) => (type === 'weapon' ? (b.attack ?? 0) - (a.attack ?? 0) : (b.defense ?? 0) - (a.defense ?? 0)))[0];
+    if (!best) return undefined;
+    this.state.equipment[type] = best.id;
+    return { ...best };
   }
 
   equip(itemId: string): boolean {

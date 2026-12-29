@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SaveManager, type SaveData } from '../save/SaveManager';
 import { QUEST_IDS, QuestManager, type QuestSnapshot } from '../systems/QuestManager';
 import { PlayerStateManager } from '../systems/PlayerState';
+import { ShopManager, type ShopItem } from '../systems/ShopManager';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -30,8 +31,10 @@ export class VillageScene extends Phaser.Scene {
   private questKey!: Phaser.Input.Keyboard.Key;
   private inventoryKey!: Phaser.Input.Keyboard.Key;
   private equipKey!: Phaser.Input.Keyboard.Key;
+  private armorKey!: Phaser.Input.Keyboard.Key;
   private healKey!: Phaser.Input.Keyboard.Key;
   private skillKey!: Phaser.Input.Keyboard.Key;
+  private shopKey!: Phaser.Input.Keyboard.Key;
   private learnSkillKey!: Phaser.Input.Keyboard.Key;
   private learnSkillKey2!: Phaser.Input.Keyboard.Key;
   private learnSkillKey3!: Phaser.Input.Keyboard.Key;
@@ -40,12 +43,15 @@ export class VillageScene extends Phaser.Scene {
   private questText!: Phaser.GameObjects.Text;
   private readonly questManager = new QuestManager();
   private readonly playerState = new PlayerStateManager();
+  private readonly shopManager = new ShopManager();
   private questPanel?: Phaser.GameObjects.Rectangle;
   private questLogText?: Phaser.GameObjects.Text;
   private inventoryPanel?: Phaser.GameObjects.Rectangle;
   private inventoryText?: Phaser.GameObjects.Text;
   private skillPanel?: Phaser.GameObjects.Rectangle;
   private skillText?: Phaser.GameObjects.Text;
+  private shopPanel?: Phaser.GameObjects.Rectangle;
+  private shopText?: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
   private dialogueName?: Phaser.GameObjects.Text;
   private dialogueText?: Phaser.GameObjects.Text;
@@ -89,8 +95,10 @@ export class VillageScene extends Phaser.Scene {
     this.questKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
     this.inventoryKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.I);
     this.equipKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+    this.armorKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.J);
     this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
     this.skillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+    this.shopKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
     this.learnSkillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
     this.learnSkillKey2 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
     this.learnSkillKey3 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
@@ -112,7 +120,7 @@ export class VillageScene extends Phaser.Scene {
       fontSize: '16px',
       color: '#dcfce7',
     });
-    this.hintText = this.add.text(width - 32, height - 40, '方向键/WASD 移动 · E 交互 · F5 保存 · F9 读档 · Esc 主菜单', {
+    this.hintText = this.add.text(width - 32, height - 40, '方向键/WASD 移动 · E 交互 · S 商店 · I 背包 · Q 任务 · F5 保存', {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '16px',
       color: '#e2e8f0',
@@ -129,6 +137,19 @@ export class VillageScene extends Phaser.Scene {
   }
 
   update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.shopKey)) {
+      this.toggleShop();
+      return;
+    }
+    if (this.shopPanel) {
+      const buyOne = Phaser.Input.Keyboard.JustDown(this.learnSkillKey);
+      const buyTwo = Phaser.Input.Keyboard.JustDown(this.learnSkillKey2);
+      const buyThree = Phaser.Input.Keyboard.JustDown(this.learnSkillKey3);
+      if (buyOne || buyTwo || buyThree) {
+        this.buyShopItem(buyOne ? 0 : buyTwo ? 1 : 2);
+      }
+      return;
+    }
     if (Phaser.Input.Keyboard.JustDown(this.inventoryKey)) {
       this.toggleInventory();
       return;
@@ -153,9 +174,12 @@ export class VillageScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.inventoryPanel && Phaser.Input.Keyboard.JustDown(this.equipKey)) {
-      if (this.playerState.equip('iron_sword')) {
-        this.statusText.setText('状态：已装备精铁剑，攻击力提升');
+    const equipWeapon = Phaser.Input.Keyboard.JustDown(this.equipKey);
+    const equipArmor = Phaser.Input.Keyboard.JustDown(this.armorKey);
+    if (this.inventoryPanel && (equipWeapon || equipArmor)) {
+      const equipped = equipWeapon ? this.playerState.equipBest('weapon') : this.playerState.equipBest('armor');
+      if (equipped) {
+        this.statusText.setText(`状态：已装备${equipped.name}`);
         this.renderInventoryPanel();
       }
       return;
@@ -194,16 +218,16 @@ export class VillageScene extends Phaser.Scene {
     const banditDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.bandit.x, this.bandit.y);
     const ferryDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.ferry.x, this.ferry.y);
     if (ferryDistance < 105 && this.questManager.get(QUEST_IDS.ferryLetter)?.status === 'active') {
-      this.hintText.setText('按 E 向渡口船夫送信 · Q 查看任务 · F5 保存');
+      this.hintText.setText('按 E 向渡口船夫送信 · S 商店 · I 背包 · Q 任务');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.completeFerryQuest();
     } else if (banditDistance < 105) {
-      this.hintText.setText('按 E 与山贼交战 · B 直接进入战斗 · F5 保存 · F9 读档');
+      this.hintText.setText('按 E 与山贼交战 · B 战斗 · S 商店 · I 背包 · Q 任务');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey) || Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
     } else if (npcDistance < 92) {
-      this.hintText.setText('按 E 与村口老人交谈 · F5 保存 · F9 读档');
+      this.hintText.setText('按 E 与村口老人交谈 · S 商店 · I 背包 · Q 任务');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.openDialogue();
     } else {
-      this.hintText.setText('方向键/WASD 移动 · E 交互 · B 战斗 · F5 保存 · F9 读档');
+      this.hintText.setText('方向键/WASD 移动 · E 交互 · B 战斗 · S 商店 · I 背包 · Q 任务');
       if (Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
     }
   }
@@ -536,8 +560,59 @@ export class VillageScene extends Phaser.Scene {
       '背包',
       ...this.playerState.getInventoryLines(),
       '',
-      '按 K 装备精铁剑 · 按 H 使用金疮药 · 按 I 关闭',
+      '按 K 装备最佳武器 · 按 J 装备最佳护甲 · 按 H 使用金疮药 · 按 I 关闭',
     ].join('\n'));
+  }
+
+  private toggleShop(): void {
+    if (this.shopPanel) {
+      this.shopPanel.destroy();
+      this.shopText?.destroy();
+      this.shopPanel = undefined;
+      this.shopText = undefined;
+      return;
+    }
+    this.shopPanel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 760, 420, 0x0f172a, 0.97)
+      .setStrokeStyle(2, 0xf59e0b);
+    this.shopText = this.add.text(this.scale.width / 2 - 330, this.scale.height / 2 - 175, '', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '20px',
+      color: '#f8fafc',
+      lineSpacing: 12,
+    });
+    this.renderShop();
+  }
+
+  private renderShop(): void {
+    if (!this.shopText) return;
+    const state = this.playerState.getSnapshot();
+    const lines = this.shopManager.getItems().map((item, index) => {
+      const owned = state.inventory.find((entry) => entry.id === item.id)?.quantity ?? 0;
+      const bought = state.purchaseHistory[item.id] ?? 0;
+      const bonus = item.attack ? `攻击 +${item.attack}` : item.defense ? `防御 +${item.defense}` : `恢复 ${item.heal} 生命`;
+      return `${index + 1}. ${item.name} · ${item.price} 金 · ${bonus} · 已拥有 ${owned} · 已购买 ${bought}`;
+    });
+    this.shopText.setText([
+      '青石村商店',
+      '',
+      `当前金币：${state.gold}`,
+      '',
+      ...lines,
+      '',
+      '按 1-3 购买对应物品 · 按 S 关闭',
+    ].join('\n'));
+  }
+
+  private buyShopItem(index: number): void {
+    const item = this.shopManager.getItems()[index] as ShopItem | undefined;
+    if (!item) return;
+    if (!this.playerState.purchase(item)) {
+      this.statusText.setText(`状态：金币不足，无法购买${item.name}`);
+      return;
+    }
+    this.statusText.setText(`状态：已购买${item.name}`);
+    this.renderShop();
+    void this.saveGame();
   }
 
   private toggleSkillPanel(): void {
