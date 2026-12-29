@@ -12,6 +12,7 @@ type DirectionKeys = {
 
 type VillageSceneData = {
   questEvent?: string;
+  battleOutcome?: 'victory' | 'defeat';
   playerHp?: number;
   playerMp?: number;
   experience?: number;
@@ -124,7 +125,7 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
 
-    void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp);
+    void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome);
   }
 
   update(): void {
@@ -335,7 +336,7 @@ export class VillageScene extends Phaser.Scene {
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
 
-  private async loadGame(questEvent?: string, playerHp?: number, experience?: number, playerMp?: number): Promise<void> {
+  private async loadGame(questEvent?: string, playerHp?: number, experience?: number, playerMp?: number, battleOutcome?: 'victory' | 'defeat'): Promise<void> {
     const data = await SaveManager.load();
     if (data && data.version === 1 && data.scene === 'VillageScene') {
       this.questManager.restore(data.quests as QuestSnapshot | undefined, data.playerProgress);
@@ -356,6 +357,7 @@ export class VillageScene extends Phaser.Scene {
     if (typeof playerHp === 'number') this.playerState.setHp(playerHp);
     if (typeof playerMp === 'number') this.playerState.setMp(playerMp);
     if (typeof experience === 'number') this.applyExperience(experience);
+    if (battleOutcome === 'defeat') this.statusText.setText('状态：角色死亡，已恢复 1 点生命');
     if (questEvent) {
       const result = this.questManager.applyEvent(questEvent);
       if (result) {
@@ -370,6 +372,7 @@ export class VillageScene extends Phaser.Scene {
     } else {
       this.updateQuestText();
     }
+    if (battleOutcome === 'defeat') await this.saveGame();
   }
   private startBattle(): void {
     this.scene.start('BattleScene', {

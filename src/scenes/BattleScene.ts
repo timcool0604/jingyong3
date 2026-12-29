@@ -38,6 +38,7 @@ export class BattleScene extends Phaser.Scene {
   private busy = false;
   private defending = false;
   private resultOpen = false;
+  private battleData: BattleData = {};
   private readonly returnScene = 'VillageScene';
 
   constructor() {
@@ -46,6 +47,7 @@ export class BattleScene extends Phaser.Scene {
 
   create(data: BattleData = {}): void {
     const { width, height } = this.scale;
+    this.battleData = { ...data };
     if (data.playerStats) {
       this.playerHp = data.playerStats.hp;
       this.playerMaxHp = data.playerStats.maxHp;
@@ -303,7 +305,8 @@ export class BattleScene extends Phaser.Scene {
   private returnToVillage(victory: boolean): void {
     this.scene.start(this.returnScene, {
       ...(victory ? { questEvent: 'bandit_defeated' } : {}),
-      playerHp: this.playerHp,
+      battleOutcome: victory ? 'victory' : 'defeat',
+      playerHp: victory ? this.playerHp : 1,
       playerMp: this.playerMp,
       experience: victory ? 40 : 0,
     });
@@ -312,9 +315,14 @@ export class BattleScene extends Phaser.Scene {
   private finishBattle(message: string, victory: boolean): void {
     this.resultOpen = true;
     this.busy = true;
-    this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 520, 190, 0x0f172a, 0.97).setStrokeStyle(2, victory ? 0xfbbf24 : 0x94a3b8);
-    this.add.text(this.scale.width / 2, this.scale.height / 2 - 35, message, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '36px', color: victory ? '#fbbf24' : '#e2e8f0', fontStyle: 'bold' }).setOrigin(0.5);
-    this.add.text(this.scale.width / 2, this.scale.height / 2 + 30, '按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#cbd5e1' }).setOrigin(0.5);
+    this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 620, 260, 0x0f172a, 0.97).setStrokeStyle(2, victory ? 0xfbbf24 : 0x94a3b8);
+    this.add.text(this.scale.width / 2, this.scale.height / 2 - 86, message, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '36px', color: victory ? '#fbbf24' : '#e2e8f0', fontStyle: 'bold' }).setOrigin(0.5);
+    const details = victory
+      ? '战斗经验 +40\n任务事件：山贼已击败\n奖励将在返回村庄时写入存档'
+      : '角色已经死亡\n本场战斗奖励不会发放\n返回村庄后生命值恢复至 1';
+    this.add.text(this.scale.width / 2, this.scale.height / 2 - 5, details, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#cbd5e1', align: 'center' }).setOrigin(0.5);
+    this.add.text(this.scale.width / 2, this.scale.height / 2 + 94, victory ? '按 Enter 返回村庄' : '按 R 重试 · 按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#fcd34d' }).setOrigin(0.5);
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).once('down', () => this.returnToVillage(victory));
+    if (!victory) this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R).once('down', () => this.scene.restart(this.battleData));
   }
 }
