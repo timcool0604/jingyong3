@@ -13,6 +13,7 @@ type BattleData = {
   playerStats?: PlayerStats;
   skills?: string[];
 };
+type EnemyDefinition = { hp?: number; attack?: number; name?: string; color?: number; ai?: { poisonChance?: number; stunChance?: number; poisonTurns?: number; stunTurns?: number; poisonDamage?: number; minDamage?: number; maxDamage?: number } };
 
 export class BattleScene extends Phaser.Scene {
   private playerHp = 100;
@@ -48,6 +49,7 @@ export class BattleScene extends Phaser.Scene {
   private readonly returnScene = 'VillageScene';
   private areaId?: string;
   private enemyType = 'bandit';
+  private enemyDefinition: EnemyDefinition = {};
 
   constructor() {
     super('BattleScene');
@@ -59,7 +61,8 @@ export class BattleScene extends Phaser.Scene {
     this.battleData = { ...data };
     this.areaId = data.areaId;
     this.enemyType = data.enemyType ?? 'bandit';
-    const enemyData = (this.registry.get('enemies') as Record<string, { hp?: number; attack?: number; name?: string }> | undefined)?.[this.enemyType];
+    const enemyData = (this.registry.get('enemies') as Record<string, EnemyDefinition> | undefined)?.[this.enemyType];
+    this.enemyDefinition = enemyData ?? {};
     if (enemyData?.hp) this.enemyMaxHp = this.enemyHp = enemyData.hp;
     if (data.playerStats) {
       this.playerHp = data.playerStats.hp;
@@ -83,7 +86,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.createFighter(width * 0.26, 245, '少侠', 0xf59e0b, 'player');
     const enemyName = enemyData?.name ?? (this.enemyType === 'forest_wolf' ? '青狼' : this.enemyType === 'ferry_pirate' ? '水匪' : '山贼');
-    const enemyColor = this.enemyType === 'forest_wolf' ? 0x166534 : this.enemyType === 'ferry_pirate' ? 0x7c2d12 : 0xdc2626;
+    const enemyColor = enemyData?.color ?? (this.enemyType === 'forest_wolf' ? 0x166534 : this.enemyType === 'ferry_pirate' ? 0x7c2d12 : 0xdc2626);
     this.createFighter(width * 0.74, 245, enemyName, enemyColor, 'enemy');
     this.logText = this.add.text(68, 490, '山贼拦住了去路。请选择行动。', {
       fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#e2e8f0', wordWrap: { width: width - 136 },
@@ -242,22 +245,25 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     const aiRoll = Phaser.Math.Between(1, 100);
-    if (aiRoll <= 25) {
-      this.playerPoisonTurns = 2;
-      this.logText.setText('山贼投掷毒镖，你中毒了。');
+    const ai = this.enemyDefinition.ai ?? {};
+    const poisonChance = ai.poisonChance ?? 25;
+    const stunChance = ai.stunChance ?? 10;
+    if (aiRoll <= poisonChance) {
+      this.playerPoisonTurns = ai.poisonTurns ?? 2;
+      this.logText.setText(`${this.enemyDefinition.name ?? '敌人'}施放毒攻，你中毒了。`);
       this.playImpact(this.playerSprite, 0xa855f7);
       this.finishEnemyTurn();
       return;
     }
-    if (aiRoll <= 35) {
-      this.playerStunTurns = 1;
-      this.logText.setText('山贼的重击让你陷入眩晕。');
+    if (aiRoll <= poisonChance + stunChance) {
+      this.playerStunTurns = ai.stunTurns ?? 1;
+      this.logText.setText(`${this.enemyDefinition.name ?? '敌人'}的重击让你陷入眩晕。`);
       this.playImpact(this.playerSprite, 0xfbbf24);
       this.finishEnemyTurn();
       return;
     }
     const defense = this.playerDefense + (this.defenseBuffTurns > 0 ? 6 : 0);
-    const baseDamage = Math.max(1, Phaser.Math.Between(8, 14) - Math.floor(defense / 3));
+    const baseDamage = Math.max(1, Phaser.Math.Between(ai.minDamage ?? 8, ai.maxDamage ?? 14) - Math.floor(defense / 3));
     const damage = this.defending ? Math.ceil(baseDamage / 2) : baseDamage;
     this.playerHp = Math.max(0, this.playerHp - damage);
     this.updatePlayerBars();
@@ -270,9 +276,10 @@ export class BattleScene extends Phaser.Scene {
 
   private finishEnemyTurn(): void {
     if (this.playerPoisonTurns > 0) {
-      this.playerHp = Math.max(0, this.playerHp - 3);
+      const poisonDamage = this.enemyDefinition.ai?.poisonDamage ?? 3;
+      this.playerHp = Math.max(0, this.playerHp - poisonDamage);
       this.playerPoisonTurns -= 1;
-      this.logText.setText(`${this.logText.text} 你受到中毒伤害 3 点。`);
+      this.logText.setText(`${this.logText.text} 你受到中毒伤害 ${poisonDamage} 点。`);
       this.updatePlayerBars();
     }
     Object.keys(this.cooldowns).forEach((id) => { this.cooldowns[id] = Math.max(0, this.cooldowns[id] - 1); });

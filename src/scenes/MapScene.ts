@@ -69,8 +69,9 @@ export class MapScene extends Phaser.Scene {
     this.loadTiledCollision();
     if (this.areaId !== 'village') {
       this.enemyType = this.areaId === 'forest' ? 'forest_wolf' : 'ferry_pirate';
-      this.enemy = this.add.circle(width / 2 - 210, height / 2 + 10, 25, this.areaId === 'forest' ? 0x166534 : 0x7c2d12);
-      this.add.text(this.enemy.x, this.enemy.y + 38, this.areaId === 'forest' ? '青狼' : '水匪', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
+      const enemyData = (this.registry.get('enemies') as Record<string, { name?: string; color?: number }> | undefined)?.[this.enemyType];
+      this.enemy = this.add.circle(width / 2 - 210, height / 2 + 10, 25, enemyData?.color ?? (this.areaId === 'forest' ? 0x166534 : 0x7c2d12));
+      this.add.text(this.enemy.x, this.enemy.y + 38, enemyData?.name ?? (this.areaId === 'forest' ? '青狼' : '水匪'), { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
     }
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = { up: this.inputManager.createKey(this, 'up'), down: this.inputManager.createKey(this, 'down'), left: this.inputManager.createKey(this, 'left'), right: this.inputManager.createKey(this, 'right') };

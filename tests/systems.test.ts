@@ -6,6 +6,10 @@ import { ShopManager } from '../src/systems/ShopManager';
 describe('游戏数据管理器', () => {
   it('任务链按前置任务解锁', () => {
     const quests = new QuestManager();
+    quests.loadDefinitions([
+      { id: 'village_bandit_problem', title: '驱逐山贼', description: '', condition: { type: 'event', eventId: 'bandit_defeated', required: 1 }, triggerEvent: 'bandit_defeated', reward: { gold: 50, reputation: 1, experience: 60 } },
+      { id: 'village_ferry_letter', title: '渡口送信', description: '', condition: { type: 'event', eventId: 'letter_delivered', required: 1 }, triggerEvent: 'letter_delivered', prerequisite: 'village_bandit_problem', reward: { gold: 30, reputation: 1, experience: 45 } },
+    ]);
     expect(quests.getAvailableQuests()[0].id).toBe('village_bandit_problem');
     quests.accept('village_bandit_problem');
     quests.applyEvent('bandit_defeated');
@@ -22,5 +26,15 @@ describe('游戏数据管理器', () => {
     const shop = new ShopManager();
     expect(shop.getItems().length).toBeGreaterThan(0);
     expect(shop.getItems().every((item) => item.price > 0)).toBe(true);
+  });
+  it('从角色数据创建初始物品并装备指定装备', () => {
+    const player = new PlayerStateManager();
+    player.loadCharacterData([
+      { stats: { hp: 80, maxHp: 80, mp: 40, maxMp: 40, attack: 10, defense: 5, speed: 8 }, startingGold: 12, startingItems: [{ id: 'iron_sword', quantity: 1 }], startingEquipment: { weapon: 'iron_sword' } },
+    ], [{ id: 'iron_sword', name: '数据剑', type: 'weapon', attack: 9 }]);
+    const snapshot = player.getSnapshot();
+    expect(snapshot.inventory).toEqual([{ id: 'iron_sword', name: '数据剑', quantity: 1, type: 'weapon', attack: 9 }]);
+    expect(snapshot.equipment.weapon).toBe('iron_sword');
+    expect(player.getCombatStats().attack).toBe(19);
   });
 });

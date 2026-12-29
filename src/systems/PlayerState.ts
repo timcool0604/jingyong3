@@ -35,6 +35,8 @@ export interface InventoryItem {
   heal?: number;
 }
 
+export type ItemDefinition = Omit<InventoryItem, 'quantity'>;
+
 export interface EquipmentState {
   weapon?: string;
   armor?: string;
@@ -64,10 +66,7 @@ export class PlayerStateManager {
     skills: ['basic_attack'],
     gold: 50,
     reputation: 0,
-    inventory: [
-      { id: 'iron_sword', name: '精铁剑', quantity: 1, type: 'weapon', attack: 6 },
-      { id: 'healing_herb', name: '金疮药', quantity: 2, type: 'consumable', heal: 25 },
-    ],
+    inventory: [],
     equipment: {},
     purchaseHistory: {},
   };
@@ -81,11 +80,20 @@ export class PlayerStateManager {
     }
   }
 
-  loadCharacterData(raw: unknown): void {
+  loadCharacterData(raw: unknown, itemsRaw?: unknown): void {
     if (!Array.isArray(raw) || !raw[0]) return;
-    const character = raw[0] as { stats?: PlayerStats; startingGold?: number };
+    const character = raw[0] as { stats?: PlayerStats; startingGold?: number; startingItems?: Array<{ id: string; quantity: number }>; startingEquipment?: EquipmentState };
     if (character.stats) this.state.stats = { ...this.state.stats, ...character.stats };
     if (typeof character.startingGold === 'number' && this.state.gold === 50) this.state.gold = character.startingGold;
+    if (Array.isArray(character.startingItems) && Array.isArray(itemsRaw)) {
+      const definitions = new Map((itemsRaw as ItemDefinition[]).map((item) => [item.id, item]));
+      const inventory = character.startingItems.flatMap((entry) => {
+        const definition = definitions.get(entry.id);
+        return definition && entry.quantity > 0 ? [{ ...definition, quantity: entry.quantity }] : [];
+      });
+      if (inventory.length > 0) this.state.inventory = inventory;
+    }
+    if (character.startingEquipment) this.state.equipment = { ...character.startingEquipment };
   }
 
   restore(snapshot?: Partial<PlayerSnapshot>): void {

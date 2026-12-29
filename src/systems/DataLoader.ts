@@ -1,5 +1,5 @@
 export interface GameDataRegistry { quests?: unknown; skills?: unknown; enemies?: unknown; maps?: unknown; characters?: unknown; items?: unknown; shop?: unknown; errors?: string[]; }
-import { validateArray, validateQuestReferences, validateRanges, validateUniqueIds } from './DataValidator';
+import { validateArray, validateCharacterReferences, validateEnemyDefinitions, validateQuestConditions, validateQuestReferences, validateRanges, validateUniqueIds } from './DataValidator';
 
 export class DataLoader {
   static async loadAll(): Promise<GameDataRegistry> {
@@ -12,7 +12,7 @@ export class DataLoader {
     errors.push(...[
       ...validateArray(quests, 'quests', ['id', 'title']).errors,
       ...validateArray(skills, 'skills', ['id', 'name', 'cost']).errors,
-      ...validateArray(enemies, 'enemies', []).errors,
+      ...validateEnemyDefinitions(enemies),
       ...validateArray(characters, 'characters', ['id', 'stats']).errors,
       ...validateArray(items, 'items', ['id', 'name', 'type']).errors,
       ...validateArray(shop, 'shop', ['itemId', 'price']).errors,
@@ -21,6 +21,8 @@ export class DataLoader {
       ...validateUniqueIds(characters, 'characters'),
       ...validateUniqueIds(items, 'items'),
       ...validateQuestReferences(quests),
+      ...validateQuestConditions(quests),
+      ...validateCharacterReferences(characters, items),
       ...validateRanges(skills, 'skills', ['cost', 'cooldown', 'requiredLevel']),
       ...validateRanges(shop, 'shop', ['price']),
     ]);

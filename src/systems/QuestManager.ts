@@ -29,8 +29,15 @@ export interface QuestDefinition {
   title: string;
   description: string;
   triggerEvent: string;
+  condition?: QuestCondition;
   prerequisite?: string;
   reward: QuestReward;
+}
+
+export interface QuestCondition {
+  type: 'event';
+  eventId: string;
+  required: number;
 }
 
 export interface QuestEventResult {
@@ -46,23 +53,8 @@ export const QUEST_IDS = {
   ferryLetter: 'village_ferry_letter',
 } as const;
 
-export const QUEST_DEFINITIONS: QuestDefinition[] = [
-  {
-    id: QUEST_IDS.banditProblem,
-    title: '驱逐山贼',
-    description: '击败骚扰青石村的山贼。',
-    triggerEvent: 'bandit_defeated',
-    reward: { gold: 50, reputation: 1, experience: 60, item: { id: 'healing_herb', name: '金疮药', quantity: 1, type: 'consumable', heal: 25 } },
-  },
-  {
-    id: QUEST_IDS.ferryLetter,
-    title: '渡口送信',
-    description: '将村长的信送到东边渡口。',
-    triggerEvent: 'letter_delivered',
-    prerequisite: QUEST_IDS.banditProblem,
-    reward: { gold: 30, reputation: 1, experience: 45 },
-  },
-];
+// 任务内容只从 public/data/quests/quests.json 加载。数组保留为运行时注册表，便于场景和存档引用稳定 ID。
+export const QUEST_DEFINITIONS: QuestDefinition[] = [];
 
 export class QuestManager {
   private readonly quests: QuestSnapshot = Object.fromEntries(
@@ -78,9 +70,10 @@ export class QuestManager {
     if (!Array.isArray(raw) || raw.length === 0) return;
     for (const item of raw as QuestDefinition[]) {
       const existing = QUEST_DEFINITIONS.find((definition) => definition.id === item.id);
-      if (existing) Object.assign(existing, item);
-      else QUEST_DEFINITIONS.push(item);
-      if (!this.quests[item.id]) this.quests[item.id] = { status: 'available', progress: 0, required: 1 };
+      const normalized = { ...item, triggerEvent: item.condition?.eventId ?? item.triggerEvent, condition: item.condition ?? { type: 'event' as const, eventId: item.triggerEvent, required: 1 } };
+      if (existing) Object.assign(existing, normalized);
+      else QUEST_DEFINITIONS.push(normalized);
+      if (!this.quests[item.id]) this.quests[item.id] = { status: 'available', progress: 0, required: normalized.condition.required };
     }
     this.refreshAvailability();
   }
@@ -114,11 +107,12 @@ export class QuestManager {
   }
 
   applyEvent(eventId: string): QuestEventResult | null {
-    const definition = QUEST_DEFINITIONS.find((item) => item.triggerEvent === eventId);
+    const definition = QUEST_DEFINITIONS.find((item) => (item.condition?.eventId ?? item.triggerEvent) === eventId);
     if (!definition) return null;
     const quest = this.quests[definition.id];
     if (!quest || quest.status !== 'active') return null;
-    quest.progress = quest.required;
+    quest.progress = Math.min(quest.required, quest.progress + 1);
+    if (quest.progress < quest.required) return null;
     quest.status = 'completed';
     this.progress.gold += definition.reward.gold;
     this.progress.reputation += definition.reward.reputation;

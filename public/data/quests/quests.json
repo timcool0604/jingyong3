@@ -1,4 +1,4 @@
 [
-  {"id":"village_bandit_problem","title":"驱逐山贼","description":"击败骚扰青石村的山贼。","triggerEvent":"bandit_defeated","reward":{"gold":50,"reputation":1,"experience":60,"item":{"id":"healing_herb","name":"金疮药","quantity":1,"type":"consumable","heal":25}}},
-  {"id":"village_ferry_letter","title":"渡口送信","description":"将村长的信送到东边渡口。","triggerEvent":"letter_delivered","prerequisite":"village_bandit_problem","reward":{"gold":30,"reputation":1,"experience":45}}
+  {"id":"village_bandit_problem","title":"驱逐山贼","description":"击败骚扰青石村的山贼。","condition":{"type":"event","eventId":"bandit_defeated","required":1},"reward":{"gold":50,"reputation":1,"experience":60,"item":{"id":"healing_herb","name":"金疮药","quantity":1,"type":"consumable","heal":25}}},
+  {"id":"village_ferry_letter","title":"渡口送信","description":"将村长的信送到东边渡口。","condition":{"type":"event","eventId":"letter_delivered","required":1},"prerequisite":"village_bandit_problem","reward":{"gold":30,"reputation":1,"experience":45}}
 ]

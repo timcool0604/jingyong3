@@ -43,3 +43,65 @@ export function validateQuestReferences(value: unknown): string[] {
     return typeof prerequisite === 'string' && !ids.has(prerequisite) ? [`quests[${index}] 前置任务不存在：${prerequisite}`] : [];
   });
 }
+
+export function validateCharacterReferences(characters: unknown, items: unknown): string[] {
+  if (!Array.isArray(characters)) return [];
+  const itemIds = new Set(Array.isArray(items) ? items.map((item) => item && typeof item === 'object' ? (item as Record<string, unknown>).id : undefined) : []);
+  const errors: string[] = [];
+  characters.forEach((character, index) => {
+    if (!character || typeof character !== 'object') return;
+    const entry = character as Record<string, unknown>;
+    const startingItems = entry.startingItems;
+    if (startingItems !== undefined) {
+      if (!Array.isArray(startingItems)) errors.push(`characters[${index}].startingItems 必须是数组`);
+      else startingItems.forEach((item, itemIndex) => {
+        if (!item || typeof item !== 'object') return;
+        const id = (item as Record<string, unknown>).id;
+        if (typeof id !== 'string' || !itemIds.has(id)) errors.push(`characters[${index}].startingItems[${itemIndex}] 物品不存在：${String(id)}`);
+        const quantity = (item as Record<string, unknown>).quantity;
+        if (typeof quantity !== 'number' || quantity <= 0) errors.push(`characters[${index}].startingItems[${itemIndex}].quantity 必须是正数`);
+      });
+    }
+    const equipment = entry.startingEquipment;
+    if (equipment && typeof equipment === 'object') {
+      for (const slot of ['weapon', 'armor']) {
+        const id = (equipment as Record<string, unknown>)[slot];
+        if (id !== undefined && (typeof id !== 'string' || !itemIds.has(id))) errors.push(`characters[${index}].startingEquipment.${slot} 物品不存在：${String(id)}`);
+      }
+    }
+  });
+  return errors;
+}
+
+export function validateEnemyDefinitions(value: unknown): string[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ['enemies 必须是对象'];
+  const errors: string[] = [];
+  Object.entries(value as Record<string, unknown>).forEach(([id, enemy]) => {
+    if (!enemy || typeof enemy !== 'object') { errors.push(`enemies.${id} 必须是对象`); return; }
+    const entry = enemy as Record<string, unknown>;
+    for (const field of ['hp', 'attack']) if (typeof entry[field] !== 'number' || (entry[field] as number) <= 0) errors.push(`enemies.${id}.${field} 必须是正数`);
+    const ai = entry.ai;
+    if (!ai || typeof ai !== 'object') { errors.push(`enemies.${id}.ai 缺失`); return; }
+    const aiRecord = ai as Record<string, unknown>;
+    for (const field of ['poisonChance', 'stunChance']) if (typeof aiRecord[field] !== 'number' || (aiRecord[field] as number) < 0 || (aiRecord[field] as number) > 100) errors.push(`enemies.${id}.ai.${field} 必须在 0 到 100 之间`);
+    for (const field of ['poisonTurns', 'stunTurns', 'minDamage', 'maxDamage']) if (typeof aiRecord[field] !== 'number' || (aiRecord[field] as number) < 0) errors.push(`enemies.${id}.ai.${field} 必须是非负数`);
+    if (typeof aiRecord.minDamage === 'number' && typeof aiRecord.maxDamage === 'number' && aiRecord.minDamage > aiRecord.maxDamage) errors.push(`enemies.${id}.ai.minDamage 不能大于 maxDamage`);
+  });
+  return errors;
+}
+
+export function validateQuestConditions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const errors: string[] = [];
+  value.forEach((quest, index) => {
+    if (!quest || typeof quest !== 'object') return;
+    const entry = quest as Record<string, unknown>;
+    const condition = entry.condition;
+    if (!condition || typeof condition !== 'object') { errors.push(`quests[${index}] 缺少 condition`); return; }
+    const record = condition as Record<string, unknown>;
+    if (record.type !== 'event') errors.push(`quests[${index}].condition.type 必须是 event`);
+    if (typeof record.eventId !== 'string' || !record.eventId) errors.push(`quests[${index}].condition.eventId 必须是非空字符串`);
+    if (typeof record.required !== 'number' || record.required <= 0) errors.push(`quests[${index}].condition.required 必须是正数`);
+  });
+  return errors;
+}

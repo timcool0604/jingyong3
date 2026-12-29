@@ -1,5 +1,5 @@
 {
-  "bandit":{"name":"山贼","hp":82,"attack":12,"color":14417920},
-  "forest_wolf":{"name":"青狼","hp":68,"attack":14,"color":14708742},
-  "ferry_pirate":{"name":"水匪","hp":96,"attack":15,"color":8133890}
+  "bandit":{"name":"山贼","hp":82,"attack":12,"color":14417920,"ai":{"poisonChance":25,"stunChance":10,"poisonTurns":2,"stunTurns":1,"poisonDamage":3,"minDamage":8,"maxDamage":14}},
+  "forest_wolf":{"name":"青狼","hp":68,"attack":14,"color":14708742,"ai":{"poisonChance":15,"stunChance":15,"poisonTurns":2,"stunTurns":1,"poisonDamage":2,"minDamage":7,"maxDamage":13}},
+  "ferry_pirate":{"name":"水匪","hp":96,"attack":15,"color":8133890,"ai":{"poisonChance":30,"stunChance":8,"poisonTurns":2,"stunTurns":1,"poisonDamage":4,"minDamage":9,"maxDamage":16}}
 }
