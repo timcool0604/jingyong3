@@ -1,0 +1,232 @@
+import Phaser from 'phaser';
+
+type DirectionKeys = {
+  up: Phaser.Input.Keyboard.Key;
+  down: Phaser.Input.Keyboard.Key;
+  left: Phaser.Input.Keyboard.Key;
+  right: Phaser.Input.Keyboard.Key;
+};
+
+export class VillageScene extends Phaser.Scene {
+  private player!: Phaser.GameObjects.Arc;
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private wasd!: DirectionKeys;
+  private interactKey!: Phaser.Input.Keyboard.Key;
+  private menuKey!: Phaser.Input.Keyboard.Key;
+  private statusText!: Phaser.GameObjects.Text;
+  private hintText!: Phaser.GameObjects.Text;
+  private dialoguePanel?: Phaser.GameObjects.Rectangle;
+  private dialogueName?: Phaser.GameObjects.Text;
+  private dialogueText?: Phaser.GameObjects.Text;
+  private dialoguePrompt?: Phaser.GameObjects.Text;
+  private dialogueOpen = false;
+  private dialogueStep = 0;
+  private obstacles: Phaser.Geom.Rectangle[] = [];
+  private readonly npc = { x: 790, y: 360, name: '村口老人' };
+  private readonly dialogue = [
+    '年轻人，欢迎来到青石村。江湖的路，从这里开始。',
+    '往东走是渡口，往西走是山道。先熟悉脚下的路吧。',
+    '按 E 可以再次和我交谈，按 Esc 可以回到主菜单。',
+  ];
+
+  constructor() {
+    super('VillageScene');
+  }
+
+  create(): void {
+    const { width, height } = this.scale;
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    this.drawVillage(width, height, centerX, centerY);
+    this.createPlayer(centerX - 210, centerY + 115);
+    this.createNpc();
+
+    this.cursors = this.input.keyboard!.createCursorKeys();
+    this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as DirectionKeys;
+    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.menuKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+
+    this.add.text(32, 24, '青石村', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '32px',
+      color: '#fff7ed',
+      fontStyle: 'bold',
+    });
+    this.add.text(34, 66, '垂直切片 · 村庄探索', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '17px',
+      color: '#fed7aa',
+    });
+
+    this.statusText = this.add.text(32, height - 40, '状态：探索中', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '16px',
+      color: '#dcfce7',
+    });
+    this.hintText = this.add.text(width - 32, height - 40, '方向键/WASD 移动 · E 对话 · Esc 主菜单', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '16px',
+      color: '#e2e8f0',
+    }).setOrigin(1, 0);
+  }
+
+  update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
+      this.scene.start('MenuScene');
+      return;
+    }
+
+    if (this.dialogueOpen) {
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.advanceDialogue();
+      return;
+    }
+
+    this.movePlayer();
+
+    const distance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y);
+    if (distance < 92) {
+      this.hintText.setText('按 E 与村口老人交谈 · Esc 主菜单');
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.openDialogue();
+    } else {
+      this.hintText.setText('方向键/WASD 移动 · E 对话 · Esc 主菜单');
+    }
+  }
+
+  private drawVillage(width: number, height: number, centerX: number, centerY: number): void {
+    this.add.rectangle(centerX, centerY, width, height, 0x5b8c4a);
+    this.add.rectangle(centerX, centerY + 74, width - 80, height - 180, 0x79a95a);
+    this.add.rectangle(centerX, centerY + 92, width - 120, 112, 0xc7a66a);
+    this.add.rectangle(centerX - 235, centerY + 15, 130, height - 220, 0xc7a66a);
+    this.add.rectangle(centerX + 225, centerY + 15, 130, height - 220, 0xc7a66a);
+
+    this.createHouse(centerX - 360, centerY - 145, '铁匠铺', 0x8b5e3c);
+    this.createHouse(centerX + 225, centerY - 145, '客栈', 0x704214);
+    this.createHouse(centerX - 65, centerY - 168, '村长家', 0x9a6b42);
+
+    this.createTree(110, 170);
+    this.createTree(1130, 160);
+    this.createTree(1080, 580);
+    this.createTree(170, 570);
+
+    this.obstacles = [
+      new Phaser.Geom.Rectangle(centerX - 410, centerY - 205, 190, 130),
+      new Phaser.Geom.Rectangle(centerX + 175, centerY - 205, 190, 130),
+      new Phaser.Geom.Rectangle(centerX - 100, centerY - 228, 200, 108),
+      new Phaser.Geom.Rectangle(70, 130, 80, 80),
+      new Phaser.Geom.Rectangle(1090, 120, 80, 80),
+      new Phaser.Geom.Rectangle(1040, 540, 80, 80),
+      new Phaser.Geom.Rectangle(130, 530, 80, 80),
+    ];
+  }
+
+  private createHouse(x: number, y: number, label: string, color: number): void {
+    this.add.rectangle(x, y, 190, 130, color);
+    this.add.triangle(x, y - 82, x - 112, y - 35, x, y - 112, x + 112, y - 35, 0x4a2c1a);
+    this.add.rectangle(x, y + 15, 34, 58, 0x2f1b0c);
+    this.add.text(x, y - 10, label, {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '18px',
+      color: '#fff7ed',
+      backgroundColor: '#00000044',
+      padding: { x: 8, y: 4 },
+    }).setOrigin(0.5);
+  }
+
+  private createTree(x: number, y: number): void {
+    this.add.rectangle(x, y + 34, 18, 54, 0x6b4226);
+    this.add.circle(x, y, 42, 0x285c38);
+    this.add.circle(x - 28, y + 16, 30, 0x347a45);
+    this.add.circle(x + 28, y + 16, 30, 0x347a45);
+  }
+
+  private createPlayer(x: number, y: number): void {
+    this.player = this.add.circle(x, y, 22, 0xf59e0b);
+    this.add.circle(x, y - 4, 11, 0xfef3c7).setAlpha(0.8);
+    this.add.text(x, y + 34, '少侠', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '15px',
+      color: '#fff7ed',
+      backgroundColor: '#7c2d12aa',
+      padding: { x: 5, y: 2 },
+    }).setOrigin(0.5);
+  }
+
+  private createNpc(): void {
+    this.add.circle(this.npc.x, this.npc.y, 24, 0x2563eb);
+    this.add.circle(this.npc.x, this.npc.y - 5, 12, 0xbfdbfe).setAlpha(0.85);
+    this.add.text(this.npc.x, this.npc.y + 38, this.npc.name, {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '15px',
+      color: '#eff6ff',
+      backgroundColor: '#1e3a8aaa',
+      padding: { x: 5, y: 2 },
+    }).setOrigin(0.5);
+  }
+
+  private movePlayer(): void {
+    let x = 0;
+    let y = 0;
+    if (this.cursors.left.isDown || this.wasd.left.isDown) x -= 1;
+    if (this.cursors.right.isDown || this.wasd.right.isDown) x += 1;
+    if (this.cursors.up.isDown || this.wasd.up.isDown) y -= 1;
+    if (this.cursors.down.isDown || this.wasd.down.isDown) y += 1;
+    if (x === 0 && y === 0) return;
+
+    const length = Math.hypot(x, y);
+    const nextX = Phaser.Math.Clamp(this.player.x + (x / length) * 4, 56, this.scale.width - 56);
+    const nextY = Phaser.Math.Clamp(this.player.y + (y / length) * 4, 116, this.scale.height - 88);
+    const playerBounds = new Phaser.Geom.Circle(nextX, nextY, 22);
+    if (this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(playerBounds, obstacle))) return;
+
+    this.player.setPosition(nextX, nextY);
+    this.statusText.setText(`状态：探索中  X ${Math.round(nextX)}  Y ${Math.round(nextY)}`);
+  }
+
+  private openDialogue(): void {
+    this.dialogueOpen = true;
+    this.dialogueStep = 0;
+    this.dialoguePanel = this.add.rectangle(this.scale.width / 2, this.scale.height - 144, this.scale.width - 110, 168, 0x111827, 0.96)
+      .setStrokeStyle(2, 0xf59e0b);
+    this.dialogueName = this.add.text(78, this.scale.height - 214, this.npc.name, {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '22px',
+      color: '#fbbf24',
+      fontStyle: 'bold',
+    });
+    this.dialogueText = this.add.text(78, this.scale.height - 174, this.dialogue[0], {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '21px',
+      color: '#f8fafc',
+      wordWrap: { width: this.scale.width - 230 },
+    });
+    this.dialoguePrompt = this.add.text(this.scale.width - 78, this.scale.height - 74, 'E 继续', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '17px',
+      color: '#fcd34d',
+    }).setOrigin(1, 0.5);
+    this.hintText.setVisible(false);
+  }
+
+  private advanceDialogue(): void {
+    this.dialogueStep += 1;
+    if (this.dialogueStep >= this.dialogue.length) {
+      this.closeDialogue();
+      return;
+    }
+    this.dialogueText?.setText(this.dialogue[this.dialogueStep]);
+  }
+
+  private closeDialogue(): void {
+    this.dialogueOpen = false;
+    this.dialoguePanel?.destroy();
+    this.dialogueName?.destroy();
+    this.dialogueText?.destroy();
+    this.dialoguePrompt?.destroy();
+    this.dialoguePanel = undefined;
+    this.dialogueName = undefined;
+    this.dialogueText = undefined;
+    this.dialoguePrompt = undefined;
+    this.hintText.setVisible(true);
+  }
+}

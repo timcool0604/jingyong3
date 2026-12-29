@@ -1,0 +1,55 @@
+import Phaser from 'phaser';
+
+export class MenuScene extends Phaser.Scene {
+  constructor() {
+    super('MenuScene');
+  }
+
+  create(): void {
+    const { width, height } = this.scale;
+    const centerX = width / 2;
+
+    this.add.rectangle(centerX, height / 2, width, height, 0x0b1020);
+    this.add.circle(centerX, height / 2 - 72, 130, 0x1e3a5f, 0.45);
+    this.add.circle(centerX, height / 2 - 72, 90, 0x2563eb, 0.18);
+
+    this.add.text(centerX, height / 2 - 165, '金庸群侠传3', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '56px',
+      color: '#f8fafc',
+      fontStyle: 'bold',
+    }).setOrigin(0.5);
+
+    this.add.text(centerX, height / 2 - 102, '浏览器重制版 · 垂直切片', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '22px',
+      color: '#93c5fd',
+    }).setOrigin(0.5);
+
+    const button = this.add.rectangle(centerX, height / 2 + 88, 260, 64, 0xd97706, 1)
+      .setInteractive({ useHandCursor: true });
+    const buttonText = this.add.text(centerX, height / 2 + 88, '进入村庄', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '26px',
+      color: '#fff7ed',
+      fontStyle: 'bold',
+    }).setOrigin(0.5);
+
+    button.on('pointerover', () => button.setFillStyle(0xf59e0b));
+    button.on('pointerout', () => button.setFillStyle(0xd97706));
+    button.on('pointerdown', () => this.startVillage());
+    buttonText.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.startVillage());
+
+    this.add.text(centerX, height - 58, '按 Enter 或点击按钮开始', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '18px',
+      color: '#cbd5e1',
+    }).setOrigin(0.5);
+
+    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).on('down', () => this.startVillage());
+  }
+
+  private startVillage(): void {
+    this.scene.start('VillageScene');
+  }
+}
