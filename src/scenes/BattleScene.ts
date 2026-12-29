@@ -5,6 +5,8 @@ type BattleAction = 'attack' | 'taizu_changquan' | 'iron_palm' | 'golden_bell' |
 
 type BattleData = {
   returnScene?: string;
+  areaId?: string;
+  enemyType?: string;
   playerStats?: PlayerStats;
   skills?: string[];
 };
@@ -40,6 +42,8 @@ export class BattleScene extends Phaser.Scene {
   private resultOpen = false;
   private battleData: BattleData = {};
   private readonly returnScene = 'VillageScene';
+  private areaId?: string;
+  private enemyType = 'bandit';
 
   constructor() {
     super('BattleScene');
@@ -48,6 +52,10 @@ export class BattleScene extends Phaser.Scene {
   create(data: BattleData = {}): void {
     const { width, height } = this.scale;
     this.battleData = { ...data };
+    this.areaId = data.areaId;
+    this.enemyType = data.enemyType ?? 'bandit';
+    if (this.enemyType === 'forest_wolf') { this.enemyMaxHp = this.enemyHp = 68; }
+    if (this.enemyType === 'ferry_pirate') { this.enemyMaxHp = this.enemyHp = 96; }
     if (data.playerStats) {
       this.playerHp = data.playerStats.hp;
       this.playerMaxHp = data.playerStats.maxHp;
@@ -69,7 +77,9 @@ export class BattleScene extends Phaser.Scene {
     }).setOrigin(1, 0.5);
 
     this.createFighter(width * 0.26, 245, '少侠', 0xf59e0b, 'player');
-    this.createFighter(width * 0.74, 245, '山贼', 0xdc2626, 'enemy');
+    const enemyName = this.enemyType === 'forest_wolf' ? '青狼' : this.enemyType === 'ferry_pirate' ? '水匪' : '山贼';
+    const enemyColor = this.enemyType === 'forest_wolf' ? 0x166534 : this.enemyType === 'ferry_pirate' ? 0x7c2d12 : 0xdc2626;
+    this.createFighter(width * 0.74, 245, enemyName, enemyColor, 'enemy');
     this.logText = this.add.text(68, 490, '山贼拦住了去路。请选择行动。', {
       fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#e2e8f0', wordWrap: { width: width - 136 },
     });
@@ -309,6 +319,7 @@ export class BattleScene extends Phaser.Scene {
       playerHp: victory ? this.playerHp : 1,
       playerMp: this.playerMp,
       experience: victory ? 40 : 0,
+      areaId: this.areaId,
     });
   }
 

@@ -418,12 +418,13 @@ export class VillageScene extends Phaser.Scene {
     } else {
       this.updateQuestText();
     }
-    this.worldManager.updateUnlocks(this.questManager);
+    const unlockChanged = this.worldManager.updateUnlocks(this.questManager);
     if (mapEvent && this.worldManager.applyEvent(mapEvent)) {
       if (mapEvent === 'forest_herb_found') this.playerState.addItem({ id: 'healing_herb', name: '金疮药', quantity: 1, type: 'consumable', heal: 25 });
       this.statusText.setText(mapEvent === 'forest_herb_found' ? '状态：采集完成，获得金疮药' : '状态：地图事件完成');
       await this.saveGame();
     }
+    if (unlockChanged) await this.saveGame();
     if (battleOutcome === 'defeat') await this.saveGame();
   }
   private startBattle(): void {

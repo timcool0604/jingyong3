@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { AREA_DEFINITIONS, type AreaId } from '../systems/WorldManager';
+import { getCollisionRects, type TiledMapData } from '../systems/TiledImporter';
 
 type MapSceneData = { areaId?: AreaId };
 
@@ -13,6 +14,9 @@ export class MapScene extends Phaser.Scene {
   private statusText!: Phaser.GameObjects.Text;
   private eventMarker?: Phaser.GameObjects.Arc;
   private eventUsed = false;
+  private collisionRects: Phaser.Geom.Rectangle[] = [];
+  private enemy?: Phaser.GameObjects.Arc;
+  private enemyType = '';
 
   constructor() { super('MapScene'); }
 
@@ -35,6 +39,12 @@ export class MapScene extends Phaser.Scene {
     }
     this.statusText = this.add.text(40, height - 42, '状态：探索中', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#f0fdf4' });
     this.add.text(width - 40, height - 42, '方向键/WASD 移动 · E 触发事件 · Esc 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#eff6ff' }).setOrigin(1, 0);
+    this.loadTiledCollision();
+    if (this.areaId !== 'village') {
+      this.enemyType = this.areaId === 'forest' ? 'forest_wolf' : 'ferry_pirate';
+      this.enemy = this.add.circle(width / 2 - 210, height / 2 + 10, 25, this.areaId === 'forest' ? 0x166534 : 0x7c2d12);
+      this.add.text(this.enemy.x, this.enemy.y + 38, this.areaId === 'forest' ? '青狼' : '水匪', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
+    }
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as typeof this.wasd;
     this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
@@ -47,6 +57,10 @@ export class MapScene extends Phaser.Scene {
       return;
     }
     this.movePlayer();
+    if (this.enemy && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.enemy.x, this.enemy.y) < 80) {
+      this.statusText.setText('按 B 与区域敌人战斗');
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.scene.start('BattleScene', { returnScene: 'MapScene', enemyType: this.enemyType, areaId: this.areaId });
+    }
     if (this.eventMarker && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.eventMarker.x, this.eventMarker.y) < 75) {
       this.statusText.setText('按 E 触发地图事件');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey) && !this.eventUsed) {
@@ -66,7 +80,16 @@ export class MapScene extends Phaser.Scene {
     if (this.cursors.down.isDown || this.wasd.down.isDown) y += 1;
     if (x === 0 && y === 0) return;
     const length = Math.hypot(x, y);
-    this.player.x = Phaser.Math.Clamp(this.player.x + (x / length) * 4, 60, this.scale.width - 60);
-    this.player.y = Phaser.Math.Clamp(this.player.y + (y / length) * 4, 125, this.scale.height - 85);
+    const nextX = Phaser.Math.Clamp(this.player.x + (x / length) * 4, 60, this.scale.width - 60);
+    const nextY = Phaser.Math.Clamp(this.player.y + (y / length) * 4, 125, this.scale.height - 85);
+    const body = new Phaser.Geom.Circle(nextX, nextY, 22);
+    if (this.collisionRects.some((rect) => Phaser.Geom.Intersects.CircleToRectangle(body, rect))) return;
+    this.player.setPosition(nextX, nextY);
+  }
+
+  private async loadTiledCollision(): Promise<void> {
+    const response = await fetch(`./assets/maps/${this.areaId}.json`);
+    const map = await response.json() as TiledMapData;
+    this.collisionRects = getCollisionRects(map);
   }
 }

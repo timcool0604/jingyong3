@@ -1,0 +1,17 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "width": 20,
+  "height": 11,
+  "tilewidth": 64,
+  "tileheight": 64,
+  "layers": [
+    { "id": 1, "name": "collision", "type": "objectgroup", "objects": [
+      { "id": 1, "x": 0, "y": 0, "width": 1280, "height": 110 },
+      { "id": 2, "x": 0, "y": 640, "width": 1280, "height": 80 }
+    ] }
+  ]
+}
