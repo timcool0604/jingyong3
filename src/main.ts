@@ -4,6 +4,7 @@ import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
 import { VillageScene } from './scenes/VillageScene';
 import { BattleScene } from './scenes/BattleScene';
+import { MapScene } from './scenes/MapScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -24,7 +25,7 @@ const config: Phaser.Types.Core.GameConfig = {
     pixelArt: false,
     roundPixels: true,
   },
-  scene: [BootScene, MenuScene, VillageScene, BattleScene],
+  scene: [BootScene, MenuScene, VillageScene, BattleScene, MapScene],
 };
 
 new Phaser.Game(config);

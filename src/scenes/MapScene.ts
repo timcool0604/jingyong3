@@ -1,0 +1,72 @@
+import Phaser from 'phaser';
+import { AREA_DEFINITIONS, type AreaId } from '../systems/WorldManager';
+
+type MapSceneData = { areaId?: AreaId };
+
+export class MapScene extends Phaser.Scene {
+  private areaId: AreaId = 'village';
+  private player!: Phaser.GameObjects.Arc;
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private wasd!: { up: Phaser.Input.Keyboard.Key; down: Phaser.Input.Keyboard.Key; left: Phaser.Input.Keyboard.Key; right: Phaser.Input.Keyboard.Key };
+  private interactKey!: Phaser.Input.Keyboard.Key;
+  private exitKey!: Phaser.Input.Keyboard.Key;
+  private statusText!: Phaser.GameObjects.Text;
+  private eventMarker?: Phaser.GameObjects.Arc;
+  private eventUsed = false;
+
+  constructor() { super('MapScene'); }
+
+  create(data: MapSceneData = {}): void {
+    this.areaId = data.areaId ?? 'village';
+    const area = AREA_DEFINITIONS.find((entry) => entry.id === this.areaId) ?? AREA_DEFINITIONS[0];
+    const { width, height } = this.scale;
+    const colors: Record<AreaId, number> = { village: 0x79a95a, forest: 0x285c38, ferry: 0x3b82a6 };
+    this.add.rectangle(width / 2, height / 2, width, height, colors[this.areaId]);
+    this.add.rectangle(width / 2, height / 2 + 55, width - 120, height - 180, 0xc7a66a, 0.35);
+    this.add.text(38, 28, area.name, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '34px', color: '#f8fafc', fontStyle: 'bold' });
+    this.add.text(40, 76, area.description, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '18px', color: '#e0f2fe' });
+    this.add.text(width - 40, 38, '区域场景', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '17px', color: '#dbeafe' }).setOrigin(1, 0.5);
+
+    this.player = this.add.circle(width / 2, height / 2 + 80, 22, 0xf59e0b);
+    this.add.circle(width / 2, height / 2 + 75, 11, 0xfef3c7).setAlpha(0.8);
+    if (area.eventId) {
+      this.eventMarker = this.add.circle(width / 2 + 210, height / 2 + 20, 26, 0xfbbf24);
+      this.add.text(width / 2 + 210, height / 2 + 61, area.eventName ?? '事件', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fffbeb', backgroundColor: '#78350faa', padding: { x: 5, y: 3 } }).setOrigin(0.5);
+    }
+    this.statusText = this.add.text(40, height - 42, '状态：探索中', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#f0fdf4' });
+    this.add.text(width - 40, height - 42, '方向键/WASD 移动 · E 触发事件 · Esc 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#eff6ff' }).setOrigin(1, 0);
+    this.cursors = this.input.keyboard!.createCursorKeys();
+    this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as typeof this.wasd;
+    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.exitKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+  }
+
+  update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.exitKey)) {
+      this.scene.start('VillageScene', { areaId: this.areaId });
+      return;
+    }
+    this.movePlayer();
+    if (this.eventMarker && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.eventMarker.x, this.eventMarker.y) < 75) {
+      this.statusText.setText('按 E 触发地图事件');
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey) && !this.eventUsed) {
+        this.eventUsed = true;
+        this.eventMarker.setFillStyle(0x94a3b8);
+        this.statusText.setText('地图事件已触发，按 Esc 返回村庄');
+        this.scene.start('VillageScene', { areaId: this.areaId, mapEvent: this.areaId === 'forest' ? 'forest_herb_found' : 'ferry_waypoint_found' });
+      }
+    }
+  }
+
+  private movePlayer(): void {
+    let x = 0; let y = 0;
+    if (this.cursors.left.isDown || this.wasd.left.isDown) x -= 1;
+    if (this.cursors.right.isDown || this.wasd.right.isDown) x += 1;
+    if (this.cursors.up.isDown || this.wasd.up.isDown) y -= 1;
+    if (this.cursors.down.isDown || this.wasd.down.isDown) y += 1;
+    if (x === 0 && y === 0) return;
+    const length = Math.hypot(x, y);
+    this.player.x = Phaser.Math.Clamp(this.player.x + (x / length) * 4, 60, this.scale.width - 60);
+    this.player.y = Phaser.Math.Clamp(this.player.y + (y / length) * 4, 125, this.scale.height - 85);
+  }
+}

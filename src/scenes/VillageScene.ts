@@ -3,6 +3,7 @@ import { SaveManager, type SaveData } from '../save/SaveManager';
 import { QUEST_IDS, QuestManager, type QuestSnapshot } from '../systems/QuestManager';
 import { PlayerStateManager } from '../systems/PlayerState';
 import { ShopManager, type ShopItem } from '../systems/ShopManager';
+import { WorldManager, type AreaId, type WorldSnapshot } from '../systems/WorldManager';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -14,6 +15,8 @@ type DirectionKeys = {
 type VillageSceneData = {
   questEvent?: string;
   battleOutcome?: 'victory' | 'defeat';
+  mapEvent?: string;
+  areaId?: AreaId;
   playerHp?: number;
   playerMp?: number;
   experience?: number;
@@ -35,6 +38,7 @@ export class VillageScene extends Phaser.Scene {
   private healKey!: Phaser.Input.Keyboard.Key;
   private skillKey!: Phaser.Input.Keyboard.Key;
   private shopKey!: Phaser.Input.Keyboard.Key;
+  private mapKey!: Phaser.Input.Keyboard.Key;
   private learnSkillKey!: Phaser.Input.Keyboard.Key;
   private learnSkillKey2!: Phaser.Input.Keyboard.Key;
   private learnSkillKey3!: Phaser.Input.Keyboard.Key;
@@ -44,6 +48,7 @@ export class VillageScene extends Phaser.Scene {
   private readonly questManager = new QuestManager();
   private readonly playerState = new PlayerStateManager();
   private readonly shopManager = new ShopManager();
+  private readonly worldManager = new WorldManager();
   private questPanel?: Phaser.GameObjects.Rectangle;
   private questLogText?: Phaser.GameObjects.Text;
   private inventoryPanel?: Phaser.GameObjects.Rectangle;
@@ -52,6 +57,8 @@ export class VillageScene extends Phaser.Scene {
   private skillText?: Phaser.GameObjects.Text;
   private shopPanel?: Phaser.GameObjects.Rectangle;
   private shopText?: Phaser.GameObjects.Text;
+  private mapPanel?: Phaser.GameObjects.Rectangle;
+  private mapText?: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
   private dialogueName?: Phaser.GameObjects.Text;
   private dialogueText?: Phaser.GameObjects.Text;
@@ -99,6 +106,7 @@ export class VillageScene extends Phaser.Scene {
     this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
     this.skillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L);
     this.shopKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
+    this.mapKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M);
     this.learnSkillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
     this.learnSkillKey2 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
     this.learnSkillKey3 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
@@ -133,10 +141,21 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
 
-    void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome);
+    void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome, data.mapEvent, data.areaId);
   }
 
   update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.mapKey)) {
+      this.toggleMapPanel();
+      return;
+    }
+    if (this.mapPanel) {
+      const selectVillage = Phaser.Input.Keyboard.JustDown(this.learnSkillKey);
+      const selectForest = Phaser.Input.Keyboard.JustDown(this.learnSkillKey2);
+      const selectFerry = Phaser.Input.Keyboard.JustDown(this.learnSkillKey3);
+      if (selectVillage || selectForest || selectFerry) this.enterArea(selectVillage ? 'village' : selectForest ? 'forest' : 'ferry');
+      return;
+    }
     if (Phaser.Input.Keyboard.JustDown(this.shopKey)) {
       this.toggleShop();
       return;
@@ -355,12 +374,13 @@ export class VillageScene extends Phaser.Scene {
       quests: this.questManager.snapshot(),
       playerProgress: this.questManager.getProgress(),
       playerState: this.playerState.getSnapshot(),
+      world: this.worldManager.snapshot(),
     };
     await SaveManager.save(data);
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
 
-  private async loadGame(questEvent?: string, playerHp?: number, experience?: number, playerMp?: number, battleOutcome?: 'victory' | 'defeat'): Promise<void> {
+  private async loadGame(questEvent?: string, playerHp?: number, experience?: number, playerMp?: number, battleOutcome?: 'victory' | 'defeat', mapEvent?: string, areaId?: AreaId): Promise<void> {
     const data = await SaveManager.load();
     if (data && data.version === 1 && data.scene === 'VillageScene') {
       this.questManager.restore(data.quests as QuestSnapshot | undefined, data.playerProgress);
@@ -368,6 +388,7 @@ export class VillageScene extends Phaser.Scene {
         gold: data.playerProgress?.gold ?? 0,
         reputation: data.playerProgress?.reputation ?? 0,
       });
+      this.worldManager.restore(data.world as WorldSnapshot | undefined);
       const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
       const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
       const playerBounds = new Phaser.Geom.Circle(x, y, 22);
@@ -382,6 +403,7 @@ export class VillageScene extends Phaser.Scene {
     if (typeof playerMp === 'number') this.playerState.setMp(playerMp);
     if (typeof experience === 'number') this.applyExperience(experience);
     if (battleOutcome === 'defeat') this.statusText.setText('状态：角色死亡，已恢复 1 点生命');
+    if (areaId) this.worldManager.markVisited(areaId);
     if (questEvent) {
       const result = this.questManager.applyEvent(questEvent);
       if (result) {
@@ -396,6 +418,12 @@ export class VillageScene extends Phaser.Scene {
     } else {
       this.updateQuestText();
     }
+    this.worldManager.updateUnlocks(this.questManager);
+    if (mapEvent && this.worldManager.applyEvent(mapEvent)) {
+      if (mapEvent === 'forest_herb_found') this.playerState.addItem({ id: 'healing_herb', name: '金疮药', quantity: 1, type: 'consumable', heal: 25 });
+      this.statusText.setText(mapEvent === 'forest_herb_found' ? '状态：采集完成，获得金疮药' : '状态：地图事件完成');
+      await this.saveGame();
+    }
     if (battleOutcome === 'defeat') await this.saveGame();
   }
   private startBattle(): void {
@@ -404,6 +432,36 @@ export class VillageScene extends Phaser.Scene {
       playerStats: this.playerState.getCombatStats(),
       skills: this.playerState.getSnapshot().skills,
     });
+  }
+
+  private toggleMapPanel(): void {
+    if (this.mapPanel) {
+      this.mapPanel.destroy();
+      this.mapText?.destroy();
+      this.mapPanel = undefined;
+      this.mapText = undefined;
+      return;
+    }
+    this.worldManager.updateUnlocks(this.questManager);
+    this.mapPanel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 760, 390, 0x0f172a, 0.97).setStrokeStyle(2, 0x38bdf8);
+    this.mapText = this.add.text(this.scale.width / 2 - 330, this.scale.height / 2 - 160, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#f8fafc', lineSpacing: 12 });
+    const areas = this.worldManager.getAreas();
+    const lines = areas.map((area, index) => `${index + 1}. ${area.name} · ${this.worldManager.canEnter(area.id) ? '已解锁' : '未解锁'}`);
+    this.mapText.setText(['世界地图', '', ...lines, '', '按 1-3 进入区域 · 按 M 关闭'].join('\n'));
+  }
+
+  private enterArea(areaId: AreaId): void {
+    if (!this.worldManager.canEnter(areaId)) {
+      this.statusText.setText('状态：该区域尚未解锁');
+      return;
+    }
+    this.worldManager.markVisited(areaId);
+    void this.saveGame();
+    if (areaId === 'village') {
+      this.toggleMapPanel();
+      return;
+    }
+    this.scene.start('MapScene', { areaId });
   }
 
   private openDialogue(): void {
