@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SKILL_DEFINITIONS, type PlayerStats } from '../systems/PlayerState';
 import { DesktopSettings } from '../systems/DesktopSettings';
+import { InputManager } from '../systems/InputManager';
 
 type BattleAction = 'attack' | 'taizu_changquan' | 'iron_palm' | 'golden_bell' | 'defend' | 'run';
 
@@ -28,6 +29,7 @@ export class BattleScene extends Phaser.Scene {
   private enemyPoisonTurns = 0;
   private playerStunTurns = 0;
   private enemyStunTurns = 0;
+  private readonly inputManager = new InputManager();
   private playerSprite?: Phaser.GameObjects.Arc;
   private enemySprite?: Phaser.GameObjects.Arc;
   private battleStatusText!: Phaser.GameObjects.Text;
@@ -100,16 +102,16 @@ export class BattleScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.updateBattleStatus();
 
-    const keyActions: Array<[number, BattleAction]> = [
-      [Phaser.Input.Keyboard.KeyCodes.ONE, 'attack'],
-      [Phaser.Input.Keyboard.KeyCodes.TWO, 'taizu_changquan'],
-      [Phaser.Input.Keyboard.KeyCodes.THREE, 'iron_palm'],
-      [Phaser.Input.Keyboard.KeyCodes.FOUR, 'golden_bell'],
-      [Phaser.Input.Keyboard.KeyCodes.FIVE, 'defend'],
-      [Phaser.Input.Keyboard.KeyCodes.SIX, 'run'],
+    const keyActions: Array<[Phaser.Input.Keyboard.Key, BattleAction]> = [
+      [this.inputManager.createKey(this, 'attack'), 'attack'],
+      [this.inputManager.createKey(this, 'skill1'), 'taizu_changquan'],
+      [this.inputManager.createKey(this, 'skill2'), 'iron_palm'],
+      [this.inputManager.createKey(this, 'skill3'), 'golden_bell'],
+      [this.inputManager.createKey(this, 'defend'), 'defend'],
+      [this.inputManager.createKey(this, 'run'), 'run'],
     ];
-    keyActions.forEach(([key, action]) => this.input.keyboard!.addKey(key).on('down', () => this.chooseAction(action)));
-    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC).on('down', () => {
+    keyActions.forEach(([key, action]) => key.on('down', () => this.chooseAction(action)));
+    this.inputManager.createKey(this, 'cancel').on('down', () => {
       if (!this.resultOpen) this.scene.start(this.returnScene, { playerHp: this.playerHp, playerMp: this.playerMp });
     });
   }
@@ -335,7 +337,7 @@ export class BattleScene extends Phaser.Scene {
       : '角色已经死亡\n本场战斗奖励不会发放\n返回村庄后生命值恢复至 1';
     this.add.text(this.scale.width / 2, this.scale.height / 2 - 5, details, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#cbd5e1', align: 'center' }).setOrigin(0.5);
     this.add.text(this.scale.width / 2, this.scale.height / 2 + 94, victory ? '按 Enter 返回村庄' : '按 R 重试 · 按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#fcd34d' }).setOrigin(0.5);
-    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).once('down', () => this.returnToVillage(victory));
+    this.inputManager.createKey(this, 'confirm').once('down', () => this.returnToVillage(victory));
     if (!victory) this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R).once('down', () => this.scene.restart(this.battleData));
   }
 }

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { AREA_DEFINITIONS, type AreaId } from '../systems/WorldManager';
 import { getCollisionRects, type TiledMapData } from '../systems/TiledImporter';
 import { DesktopSettings } from '../systems/DesktopSettings';
+import { InputManager } from '../systems/InputManager';
 
 type MapSceneData = { areaId?: AreaId };
 
@@ -15,6 +16,7 @@ export class MapScene extends Phaser.Scene {
   private statusText!: Phaser.GameObjects.Text;
   private eventMarker?: Phaser.GameObjects.Arc;
   private eventUsed = false;
+  private readonly inputManager = new InputManager();
   private collisionRects: Phaser.Geom.Rectangle[] = [];
   private enemy?: Phaser.GameObjects.Arc;
   private enemyType = '';
@@ -71,8 +73,8 @@ export class MapScene extends Phaser.Scene {
       this.add.text(this.enemy.x, this.enemy.y + 38, this.areaId === 'forest' ? '青狼' : '水匪', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
     }
     this.cursors = this.input.keyboard!.createCursorKeys();
-    this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as typeof this.wasd;
-    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.wasd = { up: this.inputManager.createKey(this, 'up'), down: this.inputManager.createKey(this, 'down'), left: this.inputManager.createKey(this, 'left'), right: this.inputManager.createKey(this, 'right') };
+    this.interactKey = this.inputManager.createKey(this, 'interact');
     this.exitKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     if (this.sys.game.device.input.touch) this.createTouchControls();
     this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: Phaser.GameObjects.GameObject[], _dx: number, dy: number) => {

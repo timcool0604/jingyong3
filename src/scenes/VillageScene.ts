@@ -5,6 +5,7 @@ import { PlayerStateManager } from '../systems/PlayerState';
 import { ShopManager, type ShopItem } from '../systems/ShopManager';
 import { WorldManager, type AreaId, type WorldSnapshot } from '../systems/WorldManager';
 import { DesktopSettings } from '../systems/DesktopSettings';
+import { InputManager } from '../systems/InputManager';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -49,6 +50,7 @@ export class VillageScene extends Phaser.Scene {
   private readonly questManager = new QuestManager();
   private readonly playerState = new PlayerStateManager();
   private readonly shopManager = new ShopManager();
+  private readonly inputManager = new InputManager();
   private readonly worldManager = new WorldManager();
   private questPanel?: Phaser.GameObjects.Rectangle;
   private questLogText?: Phaser.GameObjects.Text;
@@ -99,20 +101,20 @@ export class VillageScene extends Phaser.Scene {
     this.createFerry();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
-    this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as DirectionKeys;
-    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.wasd = { up: this.inputManager.createKey(this, 'up'), down: this.inputManager.createKey(this, 'down'), left: this.inputManager.createKey(this, 'left'), right: this.inputManager.createKey(this, 'right') };
+    this.interactKey = this.inputManager.createKey(this, 'interact');
     this.menuKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-    this.battleKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B);
-    this.saveKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F5);
-    this.loadKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F9);
-    this.questKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-    this.inventoryKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.I);
+    this.battleKey = this.inputManager.createKey(this, 'battle');
+    this.saveKey = this.inputManager.createKey(this, 'save');
+    this.loadKey = this.inputManager.createKey(this, 'load');
+    this.questKey = this.inputManager.createKey(this, 'quest');
+    this.inventoryKey = this.inputManager.createKey(this, 'inventory');
     this.equipKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K);
     this.armorKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.J);
     this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
-    this.skillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L);
-    this.shopKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
-    this.mapKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M);
+    this.skillKey = this.inputManager.createKey(this, 'skills');
+    this.shopKey = this.inputManager.createKey(this, 'shop');
+    this.mapKey = this.inputManager.createKey(this, 'map');
     this.learnSkillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
     this.learnSkillKey2 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
     this.learnSkillKey3 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);

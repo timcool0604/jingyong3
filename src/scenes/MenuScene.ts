@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { InputManager } from '../systems/InputManager';
 
 export class MenuScene extends Phaser.Scene {
+  private readonly inputManager = new InputManager();
   constructor() {
     super('MenuScene');
   }
@@ -53,7 +55,7 @@ export class MenuScene extends Phaser.Scene {
       this.add.text(centerX, height - 105, `数据提示：${errors[0]}`, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fca5a5' }).setOrigin(0.5);
     }
 
-    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).on('down', () => this.startVillage());
+    this.inputManager.createKey(this, 'confirm').on('down', () => this.startVillage());
   }
 
   private startVillage(): void {
