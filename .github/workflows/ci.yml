@@ -30,3 +30,6 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Verify static artifact
+        run: npm run verify:dist
