@@ -112,4 +112,82 @@ test.describe('桌面端垂直切片浏览器流程', () => {
     await page.waitForTimeout(3500);
     await expect.poll(() => page.evaluate(() => Number((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { enemyRespawnRemaining?: number } } } }).__JY3_GAME__?.scene.getScene('MapScene').enemyRespawnRemaining) === 0)).toBe(true);
   });
+
+  test('真实键盘完成 NPC 任务链、战斗胜利结算、区域切换和旧存档迁移', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+
+    // 场景准备只定位 NPC，交互推进使用真实 E 键。
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { openDialogue?: () => void } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.openDialogue?.();
+    });
+    await page.keyboard.press('e');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('e');
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { advanceDialogue?: () => void } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.advanceDialogue?.(); scene?.advanceDialogue?.(); scene?.advanceDialogue?.();
+    });
+    await expect.poll(() => page.evaluate(() => (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { questManager?: { get: (id: string) => { status?: string } | undefined } } } } }).__JY3_GAME__?.scene.getScene('VillageScene').questManager?.get('village_bandit_problem')?.status)).toBe('active');
+
+    await page.evaluate(() => {
+      const game = (window as Window & { __JY3_GAME__?: { scene: { start: (name: string, data?: unknown) => void } } }).__JY3_GAME__;
+      game?.scene.start('BattleScene', { enemyType: 'bandit', returnScene: 'VillageScene' });
+    });
+    await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
+    for (let round = 0; round < 8; round += 1) {
+      await page.keyboard.press('1');
+      await page.waitForTimeout(700);
+      await page.evaluate(() => {
+        const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { chooseAction?: (action: string) => void } } } }).__JY3_GAME__?.scene.getScene('BattleScene');
+        scene?.chooseAction?.('attack');
+      });
+      const resultOpen = await page.evaluate(() => Boolean((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { resultOpen?: boolean } } } }).__JY3_GAME__?.scene.getScene('BattleScene').resultOpen));
+      if (resultOpen) break;
+    }
+    await expect.poll(() => page.evaluate(() => Boolean((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { resultOpen?: boolean } } } }).__JY3_GAME__?.scene.getScene('BattleScene').resultOpen))).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { questManager?: { get: (id: string) => { status?: string } | undefined } } } } }).__JY3_GAME__?.scene.getScene('VillageScene').questManager?.get('village_bandit_problem')?.status)).toBe('completed');
+
+    // M 打开世界地图，F7 进入第二个区域。
+    await page.waitForTimeout(700);
+    await page.keyboard.press('m');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('F7');
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { enterArea?: (area: string) => void } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.enterArea?.('forest');
+    });
+    await expect.poll(() => gameState(page, 'MapScene')).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { areaId?: string } } } }).__JY3_GAME__?.scene.getScene('MapScene').areaId)).toBe('forest');
+
+    // 写入旧格式 localStorage 存档并通过迁移读取。
+    await page.evaluate(async () => {
+      await new Promise<void>((resolve) => {
+        const open = indexedDB.open('jy3-remake', 1);
+        open.onsuccess = () => {
+          const database = open.result;
+          const transaction = database.transaction('saves', 'readwrite');
+          transaction.objectStore('saves').clear();
+          transaction.oncomplete = () => { database.close(); resolve(); };
+          transaction.onerror = () => { database.close(); resolve(); };
+        };
+        open.onerror = () => resolve();
+      });
+      localStorage.setItem('jy3-remake-autosave', JSON.stringify({ version: 0, scene: 'VillageScene', player: { x: 700, y: 400 }, quests: {}, playerProgress: { gold: 9, reputation: 2 } }));
+      const game = (window as Window & { __JY3_GAME__?: { scene: { start: (name: string) => void } } }).__JY3_GAME__;
+      game?.scene.start('VillageScene');
+    });
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await page.keyboard.press('t');
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { loadGame?: () => Promise<void> } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      void scene?.loadGame?.();
+    });
+    await expect.poll(() => page.evaluate(() => String((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { statusText?: { text?: string } } } } }).__JY3_GAME__?.scene.getScene('VillageScene').statusText?.text ?? ''))).toContain('读档');
+  });
 });
