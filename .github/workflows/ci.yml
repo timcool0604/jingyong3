@@ -26,7 +26,22 @@ jobs:
         run: npm ci
 
       - name: Run data and save tests
-        run: npm test -- --run
+        id: unit
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npm test -- --run --reporter=verbose 2>&1 | tee vitest.log
+
+      - name: Summarize unit test failure
+        if: ${{ steps.unit.outcome == 'failure' }}
+        run: |
+          {
+            echo '## Vitest 失败摘要'
+            echo
+            echo '```text'
+            tail -n 120 vitest.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build production bundle
         run: npm run build
@@ -54,8 +69,13 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            vitest.log
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Fail job when unit tests failed
+        if: ${{ steps.unit.outcome == 'failure' }}
+        run: exit 1
 
       - name: Fail job when browser tests failed
         if: ${{ steps.playwright.outcome == 'failure' }}
