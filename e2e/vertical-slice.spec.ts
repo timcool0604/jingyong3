@@ -319,11 +319,16 @@ test.describe('桌面端垂直切片浏览器流程', () => {
     });
     await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
     await page.evaluate(() => { (window as any).__JY3_GAME__.scene.getScene('BattleScene').playerHp = 1; });
-    await page.keyboard.press('1');
+    // 直接发起一次攻击，避免键盘事件和测试注入重复触发同一回合。
     await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').chooseAction('attack'));
-    await page.waitForTimeout(1500);
-    await expect.poll(() => page.evaluate(() => Boolean((window as any).__JY3_GAME__.scene.getScene('BattleScene').resultOpen))).toBe(true);
-    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').playerHp))).toBe(0);
+    await expect.poll(
+      () => page.evaluate(() => Boolean((window as any).__JY3_GAME__.scene.getScene('BattleScene').resultOpen)),
+      { timeout: 10000, intervals: [100, 250, 500] },
+    ).toBe(true);
+    await expect.poll(
+      () => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').playerHp)),
+      { timeout: 10000, intervals: [100, 250, 500] },
+    ).toBe(0);
 
     // 失败界面使用真实 R 键重试，重试后应回到可行动战斗状态。
     await page.waitForTimeout(300);

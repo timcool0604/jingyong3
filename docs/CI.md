@@ -9,7 +9,7 @@ GitHub Actions 配置位于 `.github/workflows/ci.yml`。
 
 自动步骤：
 
-1. 使用 Node.js 20
+1. 使用 Node.js 22
 2. 使用 `npm ci` 安装锁定版本依赖
 3. 运行 Vitest 数据校验、任务系统、技能、商店和存档迁移测试
 4. 运行 `npm run build` 检查生产构建
