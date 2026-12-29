@@ -342,4 +342,35 @@ test.describe('桌面端垂直切片浏览器流程', () => {
     });
     await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().stats.hp))).toBe(1);
   });
+
+  test('浏览器端覆盖设置页快捷键修改、冲突检测、恢复默认和窗口缩放', async ({ page }) => {
+    await page.keyboard.press('F1');
+    await expect.poll(() => gameState(page, 'SettingsScene')).toBe(true);
+
+    // 点击“向上”动作行后用真实键盘设置为 Z。
+    await page.locator('canvas').click({ position: { x: 640, y: 222 } });
+    await page.keyboard.press('z');
+    await expect.poll(() => page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('SettingsScene').inputManager.get('up'))).toBe('Z');
+
+    // 点击“向下”动作行后尝试使用已占用的 Z，确认冲突提示且原绑定不变。
+    await page.locator('canvas').click({ position: { x: 640, y: 249 } });
+    await page.keyboard.press('z');
+    await expect.poll(() => page.evaluate(() => String((window as any).__JY3_GAME__.scene.getScene('SettingsScene').notice))).toContain('向上');
+    await expect.poll(() => page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('SettingsScene').inputManager.get('down'))).toBe('S');
+
+    // F10 两次确认恢复默认布局。
+    await page.keyboard.press('F10');
+    await page.keyboard.press('F10');
+    await expect.poll(() => page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('SettingsScene').inputManager.get('up'))).toBe('W');
+
+    // F2/F4 和滚轮分别验证窗口缩放持久化。
+    await page.keyboard.press('F2');
+    await expect.poll(() => page.evaluate(() => Number(localStorage.getItem('jy3-desktop-zoom')))).toBe(1);
+    await page.keyboard.press('F4');
+    await expect.poll(() => page.evaluate(() => Number(localStorage.getItem('jy3-desktop-zoom')))).toBe(1.5);
+    await page.mouse.wheel(0, -600);
+    await expect.poll(() => page.evaluate(() => Number(localStorage.getItem('jy3-desktop-zoom')))).toBe(1.5);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(() => page.evaluate(() => Number(localStorage.getItem('jy3-desktop-zoom')))).toBe(1.25);
+  });
 });
