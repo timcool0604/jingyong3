@@ -1,3 +1,5 @@
+import type { QuestSnapshot } from '../systems/QuestManager';
+
 export interface SaveData {
   version: 1;
   scene: 'VillageScene';
@@ -6,6 +8,7 @@ export interface SaveData {
     x: number;
     y: number;
   };
+  quests: QuestSnapshot;
 }
 
 const DATABASE_NAME = 'jy3-remake';
@@ -74,3 +77,6 @@ export class SaveManager {
     });
   }
 }
+
+
+

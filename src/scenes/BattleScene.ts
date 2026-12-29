@@ -179,6 +179,10 @@ export class BattleScene extends Phaser.Scene {
     this.enemyHpText?.setText(`生命 ${this.enemyHp} / ${this.enemyMaxHp}`);
   }
 
+  private returnToVillage(victory: boolean): void {
+    this.scene.start(this.returnScene, victory ? { questEvent: 'bandit_defeated' } : {});
+  }
+
   private finishBattle(message: string, victory: boolean): void {
     this.resultOpen = true;
     this.busy = true;
@@ -195,6 +199,8 @@ export class BattleScene extends Phaser.Scene {
       fontSize: '20px',
       color: '#cbd5e1',
     }).setOrigin(0.5);
-    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).once('down', () => this.scene.start(this.returnScene));
+    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).once('down', () => this.returnToVillage(victory));
   }
 }
+
+

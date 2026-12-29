@@ -1,11 +1,16 @@
 import Phaser from 'phaser';
 import { SaveManager, type SaveData } from '../save/SaveManager';
+import { QUEST_IDS, QuestManager, type QuestSnapshot } from '../systems/QuestManager';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
   down: Phaser.Input.Keyboard.Key;
   left: Phaser.Input.Keyboard.Key;
   right: Phaser.Input.Keyboard.Key;
+};
+
+type VillageSceneData = {
+  questEvent?: string;
 };
 
 export class VillageScene extends Phaser.Scene {
@@ -19,12 +24,15 @@ export class VillageScene extends Phaser.Scene {
   private loadKey!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
+  private questText!: Phaser.GameObjects.Text;
+  private readonly questManager = new QuestManager();
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
   private dialogueName?: Phaser.GameObjects.Text;
   private dialogueText?: Phaser.GameObjects.Text;
   private dialoguePrompt?: Phaser.GameObjects.Text;
   private dialogueOpen = false;
   private dialogueStep = 0;
+  private currentDialogue: string[] = [];
   private obstacles: Phaser.Geom.Rectangle[] = [];
   private readonly npc = { x: 790, y: 360, name: '村口老人' };
   private readonly bandit = { x: 1000, y: 360, name: '山贼' };
@@ -38,7 +46,7 @@ export class VillageScene extends Phaser.Scene {
     super('VillageScene');
   }
 
-  create(): void {
+  create(data: VillageSceneData = {}): void {
     const { width, height } = this.scale;
     const centerX = width / 2;
     const centerY = height / 2;
@@ -78,6 +86,15 @@ export class VillageScene extends Phaser.Scene {
       fontSize: '16px',
       color: '#e2e8f0',
     }).setOrigin(1, 0);
+    this.questText = this.add.text(width - 32, 28, this.questManager.getDisplayText(), {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '18px',
+      color: '#fde68a',
+      backgroundColor: '#1f2937cc',
+      padding: { x: 10, y: 7 },
+    }).setOrigin(1, 0);
+
+    void this.loadGame(data.questEvent);
   }
 
   update(): void {
@@ -214,32 +231,52 @@ export class VillageScene extends Phaser.Scene {
       scene: 'VillageScene',
       savedAt: new Date().toISOString(),
       player: { x: this.player.x, y: this.player.y },
+      quests: this.questManager.snapshot(),
     };
     await SaveManager.save(data);
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
 
-  private async loadGame(): Promise<void> {
+  private async loadGame(questEvent?: string): Promise<void> {
     const data = await SaveManager.load();
-    if (!data || data.version !== 1 || data.scene !== 'VillageScene') {
-      this.statusText.setText('状态：没有可用存档');
-      return;
+    if (data && data.version === 1 && data.scene === 'VillageScene') {
+      this.questManager.restore(data.quests as QuestSnapshot | undefined);
+      const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
+      const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
+      const playerBounds = new Phaser.Geom.Circle(x, y, 22);
+      if (!this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(playerBounds, obstacle))) {
+        this.player.setPosition(x, y);
+      }
+      this.statusText.setText(`状态：已读档 ${new Date(data.savedAt).toLocaleTimeString()}`);
+    } else if (!questEvent) {
+      this.statusText.setText('状态：探索中');
     }
-    const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
-    const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
-    const playerBounds = new Phaser.Geom.Circle(x, y, 22);
-    if (this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(playerBounds, obstacle))) {
-      this.statusText.setText('状态：存档位置不可用，保留当前位置');
-      return;
+    if (questEvent) {
+      const changed = this.questManager.applyEvent(questEvent);
+      if (changed) {
+        this.updateQuestText();
+        this.statusText.setText('状态：任务完成，已击退山贼');
+        await this.saveGame();
+      }
+    } else {
+      this.updateQuestText();
     }
-    this.player.setPosition(x, y);
-    this.statusText.setText(`状态：已读档 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
   private startBattle(): void {
     this.scene.start('BattleScene', { returnScene: 'VillageScene' });
   }
 
   private openDialogue(): void {
+    const quest = this.questManager.get(QUEST_IDS.banditProblem);
+    this.currentDialogue = quest?.status === 'available'
+      ? [
+        '年轻人，欢迎来到青石村。江湖的路，从这里开始。',
+        '村外的山贼近来骚扰村民，若你愿意，请替我们把他们赶走。',
+        '按 E 结束交谈并接受任务“驱逐山贼”。',
+      ]
+      : quest?.status === 'active'
+        ? ['山贼还在村外徘徊。击退他们，村民就能安心生活。', '任务目标：击败山贼。']
+        : ['多谢少侠出手相助，青石村又恢复了往日的安宁。'];
     this.dialogueOpen = true;
     this.dialogueStep = 0;
     this.dialoguePanel = this.add.rectangle(this.scale.width / 2, this.scale.height - 144, this.scale.width - 110, 168, 0x111827, 0.96)
@@ -250,7 +287,7 @@ export class VillageScene extends Phaser.Scene {
       color: '#fbbf24',
       fontStyle: 'bold',
     });
-    this.dialogueText = this.add.text(78, this.scale.height - 174, this.dialogue[0], {
+    this.dialogueText = this.add.text(78, this.scale.height - 174, this.currentDialogue[0], {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '21px',
       color: '#f8fafc',
@@ -266,11 +303,21 @@ export class VillageScene extends Phaser.Scene {
 
   private advanceDialogue(): void {
     this.dialogueStep += 1;
-    if (this.dialogueStep >= this.dialogue.length) {
+    if (this.dialogueStep >= this.currentDialogue.length) {
+      if (this.questManager.get(QUEST_IDS.banditProblem)?.status === 'available') {
+        this.questManager.accept(QUEST_IDS.banditProblem);
+        this.updateQuestText();
+        void this.saveGame();
+        this.statusText.setText('状态：已接受任务“驱逐山贼”');
+      }
       this.closeDialogue();
       return;
     }
-    this.dialogueText?.setText(this.dialogue[this.dialogueStep]);
+    this.dialogueText?.setText(this.currentDialogue[this.dialogueStep]);
+  }
+
+  private updateQuestText(): void {
+    this.questText?.setText(this.questManager.getDisplayText());
   }
 
   private closeDialogue(): void {
