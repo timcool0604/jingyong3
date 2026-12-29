@@ -7,7 +7,7 @@
 - GitHub 仓库：<https://github.com/timcool0604/jingyong3>
 - Git remote：`origin https://github.com/timcool0604/jingyong3.git`
 - 当前分支：`master`
-- 最新提交：`136bc06 支持手动触发CI验证`
+- 最新提交：`9ad70e2 稳定CI战斗结算时序`
 - 开发目标：优先支持桌面浏览器，固定 1280×720，后续再评估移动端
 
 ## 2. 技术栈
@@ -56,6 +56,8 @@
 - 鼠标悬停、点击反馈、右键交互和滚轮缩放
 - GitHub Actions CI、Playwright Chromium 安装、测试报告和失败产物上传
 - GitHub Pages 自动部署配置
+- Linux CI 战斗结算时序稳定化
+- GitHub Pages Actions 发布源配置和线上部署验证
 
 ## 5. 本地验证结果
 
@@ -79,41 +81,41 @@ npm run test:e2e
 
 ## 6. GitHub Actions 状态
 
-已验证远程 workflow 能真实启动。
+远程 workflow 已验证通过，当前 CI 与 GitHub Pages 均为绿色。
 
 已知运行：
 
-- [CI run #1](https://github.com/timcool0604/jingyong3/actions/runs/52489341699)
-  - 在 `npm test -- --run` 阶段失败
-- [CI run #2](https://github.com/timcool0604/jingyong3/actions/runs/52489843440)
-  - 单元测试、构建和 Playwright 均执行
-  - Playwright 9 个通过，1 个因敌人随机眩晕导致金钟罩状态断言失败
-
-为处理该问题，提交 `028a898` 在端到端测试前清理随机眩晕状态。提交 `136bc06` 增加了 `workflow_dispatch` 手动触发入口。需要继续确认修复提交对应的远程 CI 是否通过。当前不能把远程 CI 记为全绿。
+- [CI run #8](https://github.com/timcool0604/jingyong3/actions/runs/52528604718)
+  - 成功
+  - Vitest、构建、静态产物检查和 Playwright 全部通过
+- [GitHub Pages run #8](https://github.com/timcool0604/jingyong3/actions/runs/52528604981)
+  - 成功
+  - Pages artifact 构建和部署全部通过
+- 验证提交：`9ad70e2 稳定CI战斗结算时序`
+- 线上地址：[https://timcool0604.github.io/jingyong3/](https://timcool0604.github.io/jingyong3/)
 
 ## 7. 当前已知问题
 
-1. 修复后的 GitHub Actions 新运行结果尚未确认
-2. GitHub Pages 线上地址尚未完成实际访问验证
-3. CI 使用的 GitHub Actions 仍提示部分 action 从 Node.js 20 迁移到 Node.js 24
-4. 生产 bundle 较大，需要后续考虑代码分包
-5. 移动端暂缓，当前只维护桌面端体验
+1. 部分 GitHub Actions 仍提示 action 从 Node.js 20 迁移到 Node.js 24
+2. 生产 bundle 较大，需要后续考虑代码分包
+3. 当前美术资源仍以占位内容为主，需要建立现代武侠美术方向并逐步替换
+4. 移动端暂缓，当前只维护桌面端体验
 
 ## 8. 下一步优先级
 
-### P0：确认 CI
+### P0：推进现代美术方向
 
-1. 查看最新 GitHub Actions 运行记录
-2. 确认 Vitest、构建、Playwright 和报告上传全部通过
-3. 如有失败，优先修复 Linux CI 与本地环境差异
-4. 更新 `docs/CI.md` 记录最终结果
+1. 制作主角、NPC、敌人、村庄地图和战斗界面的风格样板
+2. 确定角色比例、色彩、光照、阴影和 UI 规范
+3. 建立资源目录、命名、导出和授权记录
+4. 优先替换主角、主要 NPC、村庄地图和战斗界面占位资源
 
-### P1：验证 GitHub Pages
+### P1：扩充可玩内容
 
-1. 确认 Pages 的发布分支或 Actions 产物
-2. 获取实际 Pages 地址
-3. 检查桌面浏览器启动、资源加载和场景切换
-4. 验证存档、战斗、任务和快捷键流程
+1. 扩充村庄、山林和渡口任务
+2. 增加 NPC、队友、门派和武功内容
+3. 增加敌人、地图事件和战斗反馈
+4. 为新增内容补充数据校验、自动化测试和存档迁移
 
 ### P2：发布质量
 
@@ -133,7 +135,7 @@ npm run test:e2e
 
 将下面内容作为新对话第一条消息：
 
-> 继续开发 `E:\jingyong\jy3-remake`。这是一个 Phaser 3、TypeScript、Vite 的金庸群侠传3浏览器重制项目。GitHub remote 是 `https://github.com/timcool0604/jingyong3.git`，当前分支是 `master`，最新提交是 `136bc06`。请先读取项目根目录的 `HANDOFF.md`，再检查 `git status` 和最新 GitHub Actions 状态。当前最高优先级是确认修复后的 GitHub Actions，然后验证 GitHub Pages。不要重新实现已完成的系统，除非检查发现回归问题。
+> 继续开发 `E:\jingyong\jy3-remake`。这是一个 Phaser 3、TypeScript、Vite 的金庸群侠传3浏览器重制项目。GitHub remote 是 `https://github.com/timcool0604/jingyong3.git`，当前分支是 `master`，最新提交是 `9ad70e2`。请先读取项目根目录的 `HANDOFF.md`，再检查 `git status` 和最新 GitHub Actions 状态。CI #8 和 GitHub Pages #8 已成功，线上地址是 `https://timcool0604.github.io/jingyong3/`。当前最高优先级是推进现代武侠美术风格样板和占位资源替换。不要重新实现已完成的系统，除非检查发现回归问题。
 
 ## 10. 工作约定
 
