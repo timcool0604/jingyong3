@@ -65,12 +65,13 @@
 - 区域切换：世界地图面板选择已解锁区域
 - 可交互对象：NPC、宝箱、门、采集点和特殊地点\n- 区域解锁：任务接受或完成后解锁对应区域\n- 地图事件：山林采药、渡口调查，事件只触发一次\n- 图块层：ground 图块层绘制区域地表\n- 装饰层：decorations 对象层绘制区域入口\n- 碰撞：Tiled collision 对象层导入为矩形碰撞区域\n- 区域敌人：青狼、水匪，使用区域专属战斗参数
 
-## 商店系统\n\n- 商店入口：按 S 打开\n- 商品：青锋剑、软猬甲、金疮药\n- 购买：按 1-3 购买商品\n- 购买条件：金币足够\n- 购买记录：按商品 ID 累计并写入存档\n\n## 背包和装备\n\n- 背包物品：精铁剑、金疮药\n- 装备槽位：武器、护甲\n- 装备更换：背包面板中按 K 装备最佳武器，按 J 装备最佳护甲\n- 角色面板：按 I 打开\n- 装备精铁剑：打开角色面板后按 K\n- 使用金疮药：按 H\n\n## 战斗结算\n\n- 胜利：获得战斗经验并触发任务事件\n- 失败：角色死亡，重试不发放奖励，返回村庄时恢复 1 点生命并自动保存\n\n## 数据文件\n\n- 任务：`public/data/quests/quests.json`\n- 技能：`public/data/skills/skills.json`\n- 敌人：`public/data/enemies/enemies.json`\n- 地图索引：`public/data/maps/maps.json`\n- 角色：`public/data/characters/characters.json`\n- 物品和装备：`public/data/items/items.json`\n- 商店：`public/data/shop/shop.json`\n\n## 存档
+## 商店系统\n\n- 商店入口：按 S 打开\n- 商品：青锋剑、软猬甲、金疮药\n- 购买：按 1-3 购买商品\n- 购买条件：金币足够\n- 购买记录：按商品 ID 累计并写入存档\n\n## 背包和装备\n\n- 背包物品：精铁剑、金疮药\n- 装备槽位：武器、护甲\n- 装备更换：背包面板中按 K 装备最佳武器，按 J 装备最佳护甲\n- 角色面板：按 I 打开\n- 装备精铁剑：打开角色面板后按 K\n- 使用金疮药：按 H\n\n## 战斗结算\n\n- 胜利：获得战斗经验并触发任务事件\n- 失败：角色死亡，重试不发放奖励，返回村庄时恢复 1 点生命并自动保存\n\n## 数据文件\n\n- 任务：`public/data/quests/quests.json`\n- 技能：`public/data/skills/skills.json`\n- 敌人：`public/data/enemies/enemies.json`\n- 地图索引：`public/data/maps/maps.json`\n- 角色：`public/data/characters/characters.json`\n- 物品和装备：`public/data/items/items.json`\n- 商店：`public/data/shop/shop.json`\n\n## 测试覆盖\n\n- 数据必填字段、重复 ID、数值范围和任务引用\n- 旧存档迁移和未来版本拒绝\n- 任务链解锁、技能学习和商店商品\n\n## 存档
 
 - 存档位置：浏览器 IndexedDB，localStorage 作为兼容回退
 - 存档槽位：待确定
 - 导入导出：计划支持 JSON
 - 存档版本：当前为 version 1，保存属性、金币、声望、背包和装备\n- 存档迁移：读取旧版本时补齐缺失的场景、任务、玩家进度和世界字段
+
 
 
 
