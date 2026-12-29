@@ -75,6 +75,11 @@ export class MapScene extends Phaser.Scene {
     this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.exitKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     if (this.sys.game.device.input.touch) this.createTouchControls();
+    this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: Phaser.GameObjects.GameObject[], _dx: number, dy: number) => {
+      const current = DesktopSettings.getZoom();
+      DesktopSettings.setZoom(dy > 0 ? Math.max(1, current - 0.25) : Math.min(1.5, current + 0.25));
+      DesktopSettings.apply(this.scale);
+    });
   }
 
   update(): void {

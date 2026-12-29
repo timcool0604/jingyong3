@@ -147,6 +147,11 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
     if (this.sys.game.device.input.touch) this.createTouchControls();
+    this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: Phaser.GameObjects.GameObject[], _dx: number, dy: number) => {
+      const current = DesktopSettings.getZoom();
+      DesktopSettings.setZoom(dy > 0 ? Math.max(1, current - 0.25) : Math.min(1.5, current + 0.25));
+      DesktopSettings.apply(this.scale);
+    });
 
     void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome, data.mapEvent, data.areaId);
   }

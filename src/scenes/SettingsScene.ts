@@ -5,6 +5,7 @@ import { InputManager } from '../systems/InputManager';
 export class SettingsScene extends Phaser.Scene {
   private inputManager = new InputManager();
   private text!: Phaser.GameObjects.Text;
+  private editing?: string;
   constructor() { super('SettingsScene'); }
   create(): void {
     const { width, height } = this.scale;
@@ -18,10 +19,28 @@ export class SettingsScene extends Phaser.Scene {
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE).on('down', () => this.setZoom(1.5));
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R).on('down', () => { this.inputManager.reset(); this.refresh(); });
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC).on('down', () => this.scene.start('MenuScene'));
+    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => {
+      if (!this.editing || ['F1', 'Escape'].includes(event.key)) return;
+      this.inputManager.set(this.editing as never, event.key);
+      this.editing = undefined;
+      this.refresh();
+    });
+    this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _gameObjects: Phaser.GameObjects.GameObject[], _dx: number, dy: number) => {
+      const values = [1, 1.25, 1.5];
+      const current = values.indexOf(DesktopSettings.getZoom());
+      DesktopSettings.setZoom(values[Math.max(0, Math.min(values.length - 1, current + (dy > 0 ? -1 : 1)))]);
+      DesktopSettings.apply(this.scale);
+      this.refresh();
+    });
   }
   private setZoom(value: number): void { DesktopSettings.setZoom(value); DesktopSettings.apply(this.scale); this.refresh(); }
   private refresh(): void {
     const bindings = this.inputManager.getAll();
-    this.text.setText(['当前窗口缩放：' + `${DesktopSettings.getZoom() * 100}%`, '', '快捷键', `移动：${bindings.up}/${bindings.left}/${bindings.down}/${bindings.right}`, `交互：${bindings.interact}  战斗：${bindings.battle}`, `任务：${bindings.quest}  背包：${bindings.inventory}  技能：${bindings.skills}`, `商店：${bindings.shop}  地图：${bindings.map}`, `保存：${bindings.save}  读档：${bindings.load}`].join('\n'));
+    this.text.setText(['当前窗口缩放：' + `${DesktopSettings.getZoom() * 100}%`, '', '快捷键（点击动作后按新按键）', ...this.inputManager.actions().map((action) => `${this.inputManager.label(action)}：${bindings[action]}`), '', this.editing ? `正在设置：${this.inputManager.label(this.editing as never)}` : '滚轮调整缩放 · R 恢复默认'].join('\n'));
+    this.inputManager.actions().forEach((action, index) => {
+      const y = 222 + index * 27;
+      const hit = this.add.rectangle(640, y, 520, 27, 0x000000, 0).setInteractive();
+      hit.once('pointerdown', () => { this.editing = action; this.refresh(); });
+    });
   }
 }
