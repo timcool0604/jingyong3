@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SKILL_DEFINITIONS, type PlayerStats } from '../systems/PlayerState';
+import { DesktopSettings } from '../systems/DesktopSettings';
 
 type BattleAction = 'attack' | 'taizu_changquan' | 'iron_palm' | 'golden_bell' | 'defend' | 'run';
 
@@ -51,6 +52,7 @@ export class BattleScene extends Phaser.Scene {
 
   create(data: BattleData = {}): void {
     const { width, height } = this.scale;
+    DesktopSettings.apply(this.scale);
     this.battleData = { ...data };
     this.areaId = data.areaId;
     this.enemyType = data.enemyType ?? 'bandit';

@@ -45,6 +45,9 @@ export class MenuScene extends Phaser.Scene {
       fontSize: '18px',
       color: '#cbd5e1',
     }).setOrigin(0.5);
+    const settings = this.add.text(centerX, height - 105, 'F1 桌面端设置', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '17px', color: '#cbd5e1' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    settings.on('pointerdown', () => this.scene.start('SettingsScene'));
+    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F1).on('down', () => this.scene.start('SettingsScene'));
     const errors = this.registry.get('errors') as string[] | undefined;
     if (errors && errors.length > 0) {
       this.add.text(centerX, height - 105, `数据提示：${errors[0]}`, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fca5a5' }).setOrigin(0.5);

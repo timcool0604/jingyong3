@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { AREA_DEFINITIONS, type AreaId } from '../systems/WorldManager';
 import { getCollisionRects, type TiledMapData } from '../systems/TiledImporter';
+import { DesktopSettings } from '../systems/DesktopSettings';
 
 type MapSceneData = { areaId?: AreaId };
 
@@ -31,6 +32,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(data: MapSceneData = {}): void {
+    DesktopSettings.apply(this.scale);
     this.areaId = data.areaId ?? 'village';
     const area = AREA_DEFINITIONS.find((entry) => entry.id === this.areaId) ?? AREA_DEFINITIONS[0];
     const { width, height } = this.scale;

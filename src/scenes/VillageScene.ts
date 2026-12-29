@@ -4,6 +4,7 @@ import { QUEST_IDS, QuestManager, type QuestSnapshot } from '../systems/QuestMan
 import { PlayerStateManager } from '../systems/PlayerState';
 import { ShopManager, type ShopItem } from '../systems/ShopManager';
 import { WorldManager, type AreaId, type WorldSnapshot } from '../systems/WorldManager';
+import { DesktopSettings } from '../systems/DesktopSettings';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -82,6 +83,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   create(data: VillageSceneData = {}): void {
+    DesktopSettings.apply(this.scale);
     this.questManager.loadDefinitions(this.registry.get('quests'));
     this.playerState.loadSkillDefinitions(this.registry.get('skills'));
     this.playerState.loadCharacterData(this.registry.get('characters'));
