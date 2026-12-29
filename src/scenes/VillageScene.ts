@@ -13,6 +13,7 @@ export class VillageScene extends Phaser.Scene {
   private wasd!: DirectionKeys;
   private interactKey!: Phaser.Input.Keyboard.Key;
   private menuKey!: Phaser.Input.Keyboard.Key;
+  private battleKey!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
@@ -23,6 +24,7 @@ export class VillageScene extends Phaser.Scene {
   private dialogueStep = 0;
   private obstacles: Phaser.Geom.Rectangle[] = [];
   private readonly npc = { x: 790, y: 360, name: '村口老人' };
+  private readonly bandit = { x: 1000, y: 360, name: '山贼' };
   private readonly dialogue = [
     '年轻人，欢迎来到青石村。江湖的路，从这里开始。',
     '往东走是渡口，往西走是山道。先熟悉脚下的路吧。',
@@ -41,11 +43,13 @@ export class VillageScene extends Phaser.Scene {
     this.drawVillage(width, height, centerX, centerY);
     this.createPlayer(centerX - 210, centerY + 115);
     this.createNpc();
+    this.createBandit();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = this.input.keyboard!.addKeys('W,S,A,D') as DirectionKeys;
     this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.menuKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    this.battleKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B);
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
@@ -84,12 +88,17 @@ export class VillageScene extends Phaser.Scene {
 
     this.movePlayer();
 
-    const distance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y);
-    if (distance < 92) {
+    const npcDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y);
+    const banditDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.bandit.x, this.bandit.y);
+    if (banditDistance < 105) {
+      this.hintText.setText('按 E 与山贼交战 · B 直接进入战斗 · Esc 主菜单');
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey) || Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
+    } else if (npcDistance < 92) {
       this.hintText.setText('按 E 与村口老人交谈 · Esc 主菜单');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.openDialogue();
     } else {
-      this.hintText.setText('方向键/WASD 移动 · E 对话 · Esc 主菜单');
+      this.hintText.setText('方向键/WASD 移动 · E 交互 · B 战斗 · Esc 主菜单');
+      if (Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
     }
   }
 
@@ -164,6 +173,17 @@ export class VillageScene extends Phaser.Scene {
     }).setOrigin(0.5);
   }
 
+  private createBandit(): void {
+    this.add.circle(this.bandit.x, this.bandit.y, 25, 0xdc2626);
+    this.add.circle(this.bandit.x, this.bandit.y - 5, 12, 0xfecaca).setAlpha(0.85);
+    this.add.text(this.bandit.x, this.bandit.y + 39, this.bandit.name, {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '15px',
+      color: '#fff1f2',
+      backgroundColor: '#7f1d1daa',
+      padding: { x: 5, y: 2 },
+    }).setOrigin(0.5);
+  }
   private movePlayer(): void {
     let x = 0;
     let y = 0;
@@ -181,6 +201,10 @@ export class VillageScene extends Phaser.Scene {
 
     this.player.setPosition(nextX, nextY);
     this.statusText.setText(`状态：探索中  X ${Math.round(nextX)}  Y ${Math.round(nextY)}`);
+  }
+
+  private startBattle(): void {
+    this.scene.start('BattleScene', { returnScene: 'VillageScene' });
   }
 
   private openDialogue(): void {
@@ -230,3 +254,5 @@ export class VillageScene extends Phaser.Scene {
     this.hintText.setVisible(true);
   }
 }
+
+
