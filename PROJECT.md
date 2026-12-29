@@ -33,6 +33,7 @@
 - [DECISIONS.md](DECISIONS.md)
 - [GAME_DESIGN.md](GAME_DESIGN.md)
 - [ASSET_INDEX.md](ASSET_INDEX.md)
+- [docs/ART_STYLE.md](docs/ART_STYLE.md)
 
 ## 开发约定
 

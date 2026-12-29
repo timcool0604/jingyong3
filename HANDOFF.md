@@ -32,7 +32,7 @@
 - `tests/`：Vitest 数据、存档、系统和 Phaser 场景测试
 - `.github/workflows/ci.yml`：测试、构建、Playwright 和报告上传
 - `scripts/`：构建产物检查和测试摘要脚本
-- `docs/`：CI、设备测试和项目说明
+- `docs/`：CI、设备测试、项目说明和现代武侠美术风格样板
 
 ## 4. 已完成能力
 
