@@ -1,146 +1,117 @@
-# 项目交接摘要
+# 金庸群侠传3重制项目交接摘要
 
-## 1. 项目基本信息
+## 1. 最终目的
 
-- 项目名称：金庸群侠传3浏览器重制版
-- 工作区：`E:\jingyong\jy3-remake`
-- GitHub 仓库：<https://github.com/timcool0604/jingyong3>
-- Git remote：`origin https://github.com/timcool0604/jingyong3.git`
-- 当前分支：`master`
-- 最新提交：`9ad70e2 稳定CI战斗结算时序`
-- 开发目标：优先支持桌面浏览器，固定 1280×720，后续再评估移动端
+真正要重制的是本地原游戏：
 
-## 2. 技术栈
+`E:\jingyong\金庸群侠传3资源\金庸群侠传3_加强版1.1.swf`
 
-- Phaser 3
-- TypeScript
-- Vite
-- Vitest
-- Playwright
-- GitHub Actions
-- GitHub Pages
-- 浏览器 IndexedDB 和 localStorage
+目标是把原作重制为现代桌面网页游戏，同时升级美术表现、交互和可维护性。当前仓库 `jy3-remake` 是用于验证架构、玩法、美术方向、自动化测试和发布流程的垂直切片，不是原作完整内容。
 
-## 3. 当前架构
+## 2. 项目与远程仓库
 
-- `src/scenes/`：Boot、Menu、Village、Map、Battle、Settings 等 Phaser 场景
-- `src/systems/`：InputManager、DataLoader、DataValidator、QuestManager、PlayerState、ShopManager、SceneDataResolver 等系统
-- `src/save/`：浏览器存档、读档和版本迁移
-- `public/data/`：任务、技能、敌人、地图、角色、物品、商店和 NPC 数据
-- `public/assets/maps/`：Tiled JSON 地图资源
-- `e2e/`：Playwright 浏览器端端到端测试
-- `tests/`：Vitest 数据、存档、系统和 Phaser 场景测试
-- `.github/workflows/ci.yml`：测试、构建、Playwright 和报告上传
-- `scripts/`：构建产物检查和测试摘要脚本
-- `docs/`：CI、设备测试、项目说明和现代武侠美术风格样板
+- 工作区 `E:\jingyong\jy3-remake`
+- GitHub `https://github.com/timcool0604/jingyong3`
+- 分支 `master`
+- 最新提交 `b4633df 制作现代武侠程序化美术样板`
+- 当前工作区在最近一次检查时干净
+- 技术栈 Phaser 3、TypeScript、Vite、Vitest、Playwright、GitHub Actions、GitHub Pages
+- 目标平台为现代桌面浏览器，当前基准视口 1280×720
 
-## 4. 已完成能力
+## 3. 当前垂直切片
 
-- Phaser、TypeScript、Vite 工程初始化
-- 村庄可行走地图和主角移动
-- NPC 对话和多分支对话
-- 战斗场景、回合流程、技能消耗和冷却
-- 中毒、眩晕、防御增益等战斗状态
-- 敌人 AI、战斗胜负、死亡和重试
-- 任务系统、任务事件、任务链、多任务管理
-- 任务奖励、经验值、升级和技能学习
-- 角色属性、背包、装备、商店和装备更换
-- 多地图、区域切换、区域事件和敌人刷新倒计时
-- Tiled 图层、装饰、碰撞和区域入口
-- 数据从场景代码抽离到 `public/data/`
-- 数据加载失败提示和完整数据校验
-- ID 唯一性、任务引用、技能条件、敌人 AI 和地图条件校验
-- 存档版本迁移和旧存档兼容
-- 桌面端 1280×720 UI
-- 统一 InputManager、快捷键自定义、冲突检测、导入导出和恢复默认
-- 鼠标悬停、点击反馈、右键交互和滚轮缩放
-- GitHub Actions CI、Playwright Chromium 安装、测试报告和失败产物上传
-- GitHub Pages 自动部署配置
-- Linux CI 战斗结算时序稳定化
-- GitHub Pages Actions 发布源配置和线上部署验证
+- 场景 Boot、Menu、Village、Map、Battle、Settings
+- 地图 3 个：青石村、青竹山林、东边渡口
+- 角色 1 个玩家角色
+- NPC 1 个村庄长者
+- 敌人 3 个：山贼、森林狼、渡口水匪
+- 物品 4 个：铁剑、钢剑、皮甲、疗伤草
+- 任务 2 个：村庄山贼问题、渡口送信
+- 武功 3 个：太祖长拳、铁砂掌、金钟罩
+- 数据位于 `public/data/`
+- 美术当前使用 Phaser Graphics 程序化样板
+- 已有任务、战斗、装备、商店、存档、地图切换、数据校验和输入管理基础
 
-## 5. 本地验证结果
+## 4. CI 与线上状态
 
-以下命令最近已通过：
+- CI #11 成功
+  `https://github.com/timcool0604/jingyong3/actions/runs/52533864849`
+- GitHub Pages #11 成功
+  `https://github.com/timcool0604/jingyong3/actions/runs/52533864961`
+- 线上地址
+  `https://timcool0604.github.io/jingyong3/`
+- CI #11 的 Playwright 10 个用例全部通过
+- Pages #11 的 Vitest 7 个文件、24 个测试通过，构建和部署成功
+- 仍有 Node.js 20 迁移到 Node.js 24 的 action 警告
 
-```bash
-npm test -- --run
-npm run build
-npm run verify:dist
-npm run test:e2e
+## 5. 原始 SWF 分析结论
+
+`金庸群侠传3_加强版1.1.swf` 是 CWS 启动外壳，不是完整游戏包。
+
+- 舞台 640×480
+- 12 FPS
+- 69 帧
+- 包含加载脚本、字体、文本和广告素材
+- 动态加载 `root.swf`、`CG.swf`、`UI.swf`、`map.swf`、`skill/gameover.swf` 和 `skill/*.swf`
+- 本地资源目录目前没有这些外部模块
+- 两张 300×300 Lossless 位图是 7k7k 广告
+- 没有直接提取到完整地图、角色、武功、任务或 UI 图集
+
+因此，原作的完整内容清单必须在取得外部模块后再做权威确认。公开攻略可以先用于建立候选内容表，但不能替代原始模块验证。
+
+## 6. 原作目标内容范围
+
+公开资料显示原作包含：
+
+- 多区域世界地图、门派区域和剧情地点
+- 玩家创建、NPC、队友和门派人物
+- 拳掌、指法、剑法、刀法、棍法、暗器、内功等武功类别
+- 门派加入、队友招募、公告任务、限时任务和隐藏任务
+- 回合制单人和队伍战斗
+- 1 到 8 武功槽、QWE 物品快捷键、ZXC 目标选择
+- 两排战场、范围攻击、内力消耗、暗器弹药和装备限制
+- 经脉穴位、时间推进、门派征服、贡金、存档和 Game Over
+- 多层角色、装备、武功、任务、地图、对话、战斗和结果界面
+
+## 7. 主要差距
+
+1. 原始资料不完整，缺少 `root.swf`、`map.swf`、`UI.swf`、`CG.swf` 和技能模块。
+2. 当前 3 个测试地图远小于原作世界地图。
+3. 当前只有一个玩家、一个 NPC 和三个敌人。
+4. 当前只有三个示例武功，缺少完整武学、内功和经脉系统。
+5. 当前只有两个线性任务，缺少时间、门派、公告和隐藏任务。
+6. 当前战斗还没有完整的 1 到 8 武功、队伍阵列、目标选择和生死战规则。
+7. 当前 UI 和美术仍是样板，未覆盖原作内容规模和最终现代风格。
+
+## 8. 下一步计划
+
+### P0 获取和解析原始模块
+
+1. 定位或补齐 `root.swf`、`CG.swf`、`UI.swf`、`map.swf`、`skill/*.swf`、音频及相关资源。
+2. 保留原始文件、版本号、哈希和来源记录。
+3. 使用 Flash 反编译工具提取地图、角色、武功、任务、UI、文本、音频和存档结构。
+4. 建立 JSON 数据表和 ID 映射，区分原始资源与新制作资源。
+
+### P1 扩展真实第一段流程
+
+把当前切片推进为可验证的原作式流程：
+
+`人物创建 → 初始问答 → 村庄活动 → 限时目标 → 门派或江湖路线 → 第一次队伍战斗 → 武功或装备奖励 → 存档`
+
+### P2 重做成长和战斗
+
+加入武功槽、目标选择、队伍编队、队友 AI、内力和暗器消耗、经脉穴位、故事战、生死战和 Game Over。
+
+### P3 现代美术与资源管线
+
+继续完善 `docs/ART_STYLE.md`，建立角色、地图、UI、特效和音频的命名、导出、授权和替换规范，再逐步替换程序化占位资源。
+
+### P4 回归测试与发布
+
+为原作 1.1 修复建立验收用例，持续运行 Vitest、构建、静态检查、Playwright、GitHub Actions 和 GitHub Pages 验证。
+
+## 9. 新对话首条消息
+
+```text
+继续开发 E:\jingyong\jy3-remake。请先读取项目根目录 HANDOFF.md，检查 git status 和最新 GitHub Actions。最终目标是重制 E:\jingyong\金庸群侠传3资源\金庸群侠传3_加强版1.1.swf 对应的金庸群侠传3，加强为现代桌面网页游戏并升级美术。当前仓库只是垂直切片。最新提交是 b4633df，CI #11 和 GitHub Pages #11 已成功。请先确认现状，再从 P0 原始 SWF 模块补齐和解析开始，不要把当前垂直切片当成完整原作。
 ```
-
-最近结果：
-
-- Vitest：7 个测试文件，24 个测试通过
-- Playwright：10 个浏览器端测试通过
-- Vite 生产构建通过
-- `verify:dist` 通过
-
-构建中仍有 Phaser bundle 超过 500 kB 的提示，当前不影响运行。
-
-## 6. GitHub Actions 状态
-
-远程 workflow 已验证通过，当前 CI 与 GitHub Pages 均为绿色。
-
-已知运行：
-
-- [CI run #8](https://github.com/timcool0604/jingyong3/actions/runs/52528604718)
-  - 成功
-  - Vitest、构建、静态产物检查和 Playwright 全部通过
-- [GitHub Pages run #8](https://github.com/timcool0604/jingyong3/actions/runs/52528604981)
-  - 成功
-  - Pages artifact 构建和部署全部通过
-- 验证提交：`9ad70e2 稳定CI战斗结算时序`
-- 线上地址：[https://timcool0604.github.io/jingyong3/](https://timcool0604.github.io/jingyong3/)
-
-## 7. 当前已知问题
-
-1. 部分 GitHub Actions 仍提示 action 从 Node.js 20 迁移到 Node.js 24
-2. 生产 bundle 较大，需要后续考虑代码分包
-3. 当前美术资源仍以占位内容为主，需要建立现代武侠美术方向并逐步替换
-4. 移动端暂缓，当前只维护桌面端体验
-
-## 8. 下一步优先级
-
-### P0：推进现代美术方向
-
-1. 制作主角、NPC、敌人、村庄地图和战斗界面的风格样板
-2. 确定角色比例、色彩、光照、阴影和 UI 规范
-3. 建立资源目录、命名、导出和授权记录
-4. 优先替换主角、主要 NPC、村庄地图和战斗界面占位资源
-
-### P1：扩充可玩内容
-
-1. 扩充村庄、山林和渡口任务
-2. 增加 NPC、队友、门派和武功内容
-3. 增加敌人、地图事件和战斗反馈
-4. 为新增内容补充数据校验、自动化测试和存档迁移
-
-### P2：发布质量
-
-1. 增加版本号和提交 SHA 显示
-2. 完善资源加载失败提示
-3. 检查生产环境下的数据和地图路径
-4. 处理 bundle 分包和缓存策略
-
-### P3：内容和画面升级
-
-1. 替换占位地图和角色图形
-2. 统一视觉风格和 UI 资源
-3. 扩充地图、NPC、任务和敌人
-4. 重新评估移动端适配
-
-## 9. 新对话启动提示词
-
-将下面内容作为新对话第一条消息：
-
-> 继续开发 `E:\jingyong\jy3-remake`。这是一个 Phaser 3、TypeScript、Vite 的金庸群侠传3浏览器重制项目。GitHub remote 是 `https://github.com/timcool0604/jingyong3.git`，当前分支是 `master`，最新提交是 `9ad70e2`。请先读取项目根目录的 `HANDOFF.md`，再检查 `git status` 和最新 GitHub Actions 状态。CI #8 和 GitHub Pages #8 已成功，线上地址是 `https://timcool0604.github.io/jingyong3/`。当前最高优先级是推进现代武侠美术风格样板和占位资源替换。不要重新实现已完成的系统，除非检查发现回归问题。
-
-## 10. 工作约定
-
-- 桌面端优先，目标分辨率固定为 1280×720
-- 修改代码前先读取相关场景、系统和测试
-- 每个阶段完成后运行 Vitest、构建检查和相关 Playwright 测试
-- 外部服务状态以 GitHub 页面实际结果为准
-- 任何未验证的远程状态都要明确标注为“待确认”
