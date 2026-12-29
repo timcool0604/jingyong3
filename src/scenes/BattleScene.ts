@@ -54,8 +54,8 @@ export class BattleScene extends Phaser.Scene {
     this.battleData = { ...data };
     this.areaId = data.areaId;
     this.enemyType = data.enemyType ?? 'bandit';
-    if (this.enemyType === 'forest_wolf') { this.enemyMaxHp = this.enemyHp = 68; }
-    if (this.enemyType === 'ferry_pirate') { this.enemyMaxHp = this.enemyHp = 96; }
+    const enemyData = (this.registry.get('enemies') as Record<string, { hp?: number; attack?: number; name?: string }> | undefined)?.[this.enemyType];
+    if (enemyData?.hp) this.enemyMaxHp = this.enemyHp = enemyData.hp;
     if (data.playerStats) {
       this.playerHp = data.playerStats.hp;
       this.playerMaxHp = data.playerStats.maxHp;
@@ -77,7 +77,7 @@ export class BattleScene extends Phaser.Scene {
     }).setOrigin(1, 0.5);
 
     this.createFighter(width * 0.26, 245, '少侠', 0xf59e0b, 'player');
-    const enemyName = this.enemyType === 'forest_wolf' ? '青狼' : this.enemyType === 'ferry_pirate' ? '水匪' : '山贼';
+    const enemyName = enemyData?.name ?? (this.enemyType === 'forest_wolf' ? '青狼' : this.enemyType === 'ferry_pirate' ? '水匪' : '山贼');
     const enemyColor = this.enemyType === 'forest_wolf' ? 0x166534 : this.enemyType === 'ferry_pirate' ? 0x7c2d12 : 0xdc2626;
     this.createFighter(width * 0.74, 245, enemyName, enemyColor, 'enemy');
     this.logText = this.add.text(68, 490, '山贼拦住了去路。请选择行动。', {

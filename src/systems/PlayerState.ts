@@ -72,6 +72,15 @@ export class PlayerStateManager {
     purchaseHistory: {},
   };
 
+  loadSkillDefinitions(raw: unknown): void {
+    if (!Array.isArray(raw) || raw.length === 0) return;
+    for (const item of raw as SkillDefinition[]) {
+      const existing = SKILL_DEFINITIONS.find((skill) => skill.id === item.id);
+      if (existing) Object.assign(existing, item);
+      else SKILL_DEFINITIONS.push(item);
+    }
+  }
+
   restore(snapshot?: Partial<PlayerSnapshot>): void {
     if (!snapshot) return;
     if (snapshot.stats) this.state.stats = { ...this.state.stats, ...snapshot.stats };

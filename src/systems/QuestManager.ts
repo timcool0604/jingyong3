@@ -74,6 +74,17 @@ export class QuestManager {
     this.refreshAvailability();
   }
 
+  loadDefinitions(raw: unknown): void {
+    if (!Array.isArray(raw) || raw.length === 0) return;
+    for (const item of raw as QuestDefinition[]) {
+      const existing = QUEST_DEFINITIONS.find((definition) => definition.id === item.id);
+      if (existing) Object.assign(existing, item);
+      else QUEST_DEFINITIONS.push(item);
+      if (!this.quests[item.id]) this.quests[item.id] = { status: 'available', progress: 0, required: 1 };
+    }
+    this.refreshAvailability();
+  }
+
   restore(snapshot?: QuestSnapshot, playerProgress?: PlayerProgress): void {
     if (snapshot) {
       for (const [id, state] of Object.entries(snapshot)) {

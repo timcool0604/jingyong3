@@ -1,0 +1,5 @@
+{
+  "bandit":{"name":"山贼","hp":82,"attack":12,"color":14417920},
+  "forest_wolf":{"name":"青狼","hp":68,"attack":14,"color":14708742},
+  "ferry_pirate":{"name":"水匪","hp":96,"attack":15,"color":8133890}
+}

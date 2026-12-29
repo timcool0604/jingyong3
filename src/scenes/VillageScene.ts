@@ -82,6 +82,8 @@ export class VillageScene extends Phaser.Scene {
   }
 
   create(data: VillageSceneData = {}): void {
+    this.questManager.loadDefinitions(this.registry.get('quests'));
+    this.playerState.loadSkillDefinitions(this.registry.get('skills'));
     const { width, height } = this.scale;
     const centerX = width / 2;
     const centerY = height / 2;
@@ -368,6 +370,7 @@ export class VillageScene extends Phaser.Scene {
   private async saveGame(): Promise<void> {
     const data: SaveData = {
       version: 1,
+      dataVersion: 1,
       scene: 'VillageScene',
       savedAt: new Date().toISOString(),
       player: { x: this.player.x, y: this.player.y },

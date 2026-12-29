@@ -4,6 +4,7 @@ import type { WorldSnapshot } from '../systems/WorldManager';
 
 export interface SaveData {
   version: 1;
+  dataVersion?: 1;
   scene: 'VillageScene';
   savedAt: string;
   player: {

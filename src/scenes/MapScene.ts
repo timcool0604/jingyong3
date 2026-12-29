@@ -25,7 +25,8 @@ export class MapScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.tilemapTiledJSON(`map-${this.areaId}`, `assets/maps/${this.areaId}.json`);
+    const mapIndex = this.registry.get('maps') as Record<string, string> | undefined;
+    this.load.tilemapTiledJSON(`map-${this.areaId}`, mapIndex?.[this.areaId] ?? `assets/maps/${this.areaId}.json`);
     this.load.svg('world_tiles', 'assets/maps/world_tiles.svg', { width: 128, height: 128 });
   }
 
