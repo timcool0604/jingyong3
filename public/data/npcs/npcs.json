@@ -1,0 +1,13 @@
+[
+  {
+    "id": "village_elder",
+    "name": "村口老人",
+    "dialogues": [
+      { "condition": { "questId": "village_bandit_problem", "status": "available" }, "questId": "village_bandit_problem", "lines": ["年轻人，欢迎来到青石村。江湖的路，从这里开始。", "村外的山贼近来骚扰村民，若你愿意，请替我们把他们赶走。", "按 E 结束交谈并接受任务“驱逐山贼”。"] },
+      { "condition": { "questId": "village_ferry_letter", "status": "available" }, "questId": "village_ferry_letter", "lines": ["少侠，多亏你赶走山贼。东边渡口还有一封急信，请交给船夫。", "渡口就在村子的东侧，船夫会在那里等你。", "按 E 结束交谈并接受任务“渡口送信”。"] },
+      { "condition": { "questId": "village_bandit_problem", "status": "active" }, "lines": ["山贼还在村外徘徊。击退他们，村民就能安心生活。", "任务目标：击败山贼。"] },
+      { "condition": { "questId": "village_ferry_letter", "status": "active" }, "lines": ["信件交给船夫了吗？他就在东边渡口。", "任务目标：向渡口船夫送信。"] },
+      { "lines": ["多谢少侠出手相助，青石村又恢复了往日的安宁。"] }
+    ]
+  }
+]

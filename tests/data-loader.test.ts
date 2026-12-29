@@ -11,6 +11,7 @@ describe('DataLoader 集成', () => {
       'characters/characters.json': [{ id: 'player', stats: {}, growth: { experienceToNext: 10, experienceMultiplier: 1.2, levelUp: { maxHp: 1, maxMp: 1, attack: 1, defense: 1, skillPoints: 1 } }, startingItems: [{ id: 'sword', quantity: 1 }] }],
       'items/items.json': [{ id: 'sword', name: '剑', type: 'weapon', attack: 1 }],
       'shop/shop.json': [{ itemId: 'sword', price: 1 }],
+      'npcs/npcs.json': [{ id: 'elder', dialogues: [{ lines: ['你好'] }] }],
     };
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
       const value = fixtures[path.replace('./data/', '')];

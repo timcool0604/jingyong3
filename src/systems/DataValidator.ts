@@ -154,6 +154,32 @@ export function validateMapDefinitions(value: unknown): string[] {
       const event = entry.event;
       if (!event || typeof event !== 'object' || typeof (event as Record<string, unknown>).id !== 'string' || !(event as Record<string, unknown>).id) errors.push(`maps.${id}.event.id 必须是非空字符串`);
     }
+    if (entry.enemySpawn !== undefined) {
+      const spawn = entry.enemySpawn;
+      if (!spawn || typeof spawn !== 'object') errors.push(`maps.${id}.enemySpawn 必须是对象`);
+      else {
+        const record = spawn as Record<string, unknown>;
+        if (typeof record.enemyType !== 'string' || !record.enemyType) errors.push(`maps.${id}.enemySpawn.enemyType 必须是非空字符串`);
+        for (const field of ['x', 'y', 'respawnTurns']) if (record[field] !== undefined && (typeof record[field] !== 'number' || (record[field] as number) < 0)) errors.push(`maps.${id}.enemySpawn.${field} 必须是非负数`);
+      }
+    }
+  });
+  return errors;
+}
+
+export function validateNpcDialogues(value: unknown): string[] {
+  if (!Array.isArray(value)) return ['npcs 必须是数组'];
+  const errors: string[] = [];
+  value.forEach((npc, index) => {
+    if (!npc || typeof npc !== 'object') { errors.push(`npcs[${index}] 必须是对象`); return; }
+    const entry = npc as Record<string, unknown>;
+    if (typeof entry.id !== 'string' || !entry.id) errors.push(`npcs[${index}].id 必须是非空字符串`);
+    if (!Array.isArray(entry.dialogues) || entry.dialogues.length === 0) { errors.push(`npcs[${index}].dialogues 必须是非空数组`); return; }
+    (entry.dialogues as unknown[]).forEach((dialogue, dialogueIndex) => {
+      if (!dialogue || typeof dialogue !== 'object') return;
+      const lines = (dialogue as Record<string, unknown>).lines;
+      if (!Array.isArray(lines) || lines.some((line) => typeof line !== 'string' || !line)) errors.push(`npcs[${index}].dialogues[${dialogueIndex}].lines 必须是非空字符串数组`);
+    });
   });
   return errors;
 }

@@ -6,6 +6,7 @@ import { ShopManager, type ShopItem } from '../systems/ShopManager';
 import { WorldManager, type AreaId, type WorldSnapshot } from '../systems/WorldManager';
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
+import { resolveNpcDialogue } from '../systems/SceneDataResolver';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -512,28 +513,11 @@ export class VillageScene extends Phaser.Scene {
 
   private openDialogue(): void {
     const available = this.questManager.getAvailableQuests()[0];
-    const banditQuest = this.questManager.get(QUEST_IDS.banditProblem);
-    const ferryQuest = this.questManager.get(QUEST_IDS.ferryLetter);
-    this.dialogueQuestId = available?.id;
-    if (available?.id === QUEST_IDS.banditProblem) {
-      this.currentDialogue = [
-        '年轻人，欢迎来到青石村。江湖的路，从这里开始。',
-        '村外的山贼近来骚扰村民，若你愿意，请替我们把他们赶走。',
-        '按 E 结束交谈并接受任务“驱逐山贼”。',
-      ];
-    } else if (available?.id === QUEST_IDS.ferryLetter) {
-      this.currentDialogue = [
-        '少侠，多亏你赶走山贼。东边渡口还有一封急信，请交给船夫。',
-        '渡口就在村子的东侧，船夫会在那里等你。',
-        '按 E 结束交谈并接受任务“渡口送信”。',
-      ];
-    } else if (banditQuest?.status === 'active') {
-      this.currentDialogue = ['山贼还在村外徘徊。击退他们，村民就能安心生活。', '任务目标：击败山贼。'];
-    } else if (ferryQuest?.status === 'active') {
-      this.currentDialogue = ['信件交给船夫了吗？他就在东边渡口。', '任务目标：向渡口船夫送信。'];
-    } else {
-      this.currentDialogue = ['多谢少侠出手相助，青石村又恢复了往日的安宁。'];
-    }
+    const statuses: Record<string, string> = {};
+    [QUEST_IDS.banditProblem, QUEST_IDS.ferryLetter].forEach((id) => { statuses[id] = this.questManager.get(id)?.status ?? 'missing'; });
+    const branch = resolveNpcDialogue(this.registry.get('npcs'), 'village_elder', statuses);
+    this.dialogueQuestId = branch?.questId ?? available?.id;
+    this.currentDialogue = branch?.lines ?? ['多谢少侠出手相助，青石村又恢复了往日的安宁。'];
     this.dialogueOpen = true;
     this.dialogueStep = 0;
     this.dialoguePanel = this.add.rectangle(this.scale.width / 2, this.scale.height - 144, this.scale.width - 110, 168, 0x111827, 0.96)

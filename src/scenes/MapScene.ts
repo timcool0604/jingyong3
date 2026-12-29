@@ -3,6 +3,7 @@ import { AREA_DEFINITIONS, WorldManager, type AreaId } from '../systems/WorldMan
 import { getCollisionRects, type TiledMapData } from '../systems/TiledImporter';
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
+import { resolveMapEnemySpawn } from '../systems/SceneDataResolver';
 
 type MapSceneData = { areaId?: AreaId };
 
@@ -71,9 +72,10 @@ export class MapScene extends Phaser.Scene {
     this.add.text(width - 40, height - 42, '方向键/WASD 移动 · E 触发事件 · Esc 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#eff6ff' }).setOrigin(1, 0);
     this.loadTiledCollision();
     if (this.areaId !== 'village') {
-      this.enemyType = this.areaId === 'forest' ? 'forest_wolf' : 'ferry_pirate';
+      const spawn = resolveMapEnemySpawn(this.registry.get('maps'), this.areaId) ?? { enemyType: this.areaId === 'forest' ? 'forest_wolf' : 'ferry_pirate', x: width / 2 - 210, y: height / 2 + 10 };
+      this.enemyType = spawn.enemyType;
       const enemyData = (this.registry.get('enemies') as Record<string, { name?: string; color?: number }> | undefined)?.[this.enemyType];
-      this.enemy = this.add.circle(width / 2 - 210, height / 2 + 10, 25, enemyData?.color ?? (this.areaId === 'forest' ? 0x166534 : 0x7c2d12));
+      this.enemy = this.add.circle(spawn.x, spawn.y, 25, enemyData?.color ?? (this.areaId === 'forest' ? 0x166534 : 0x7c2d12));
       this.add.text(this.enemy.x, this.enemy.y + 38, enemyData?.name ?? (this.areaId === 'forest' ? '青狼' : '水匪'), { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
     }
     this.cursors = this.input.keyboard!.createCursorKeys();

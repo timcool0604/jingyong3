@@ -3,6 +3,7 @@ import { SKILL_DEFINITIONS, type PlayerStats } from '../systems/PlayerState';
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
 import { styleButton } from '../systems/UiTheme';
+import { resolveEnemyReward } from '../systems/SceneDataResolver';
 
 type BattleAction = 'attack' | 'taizu_changquan' | 'iron_palm' | 'golden_bell' | 'defend' | 'run';
 
@@ -46,7 +47,7 @@ export class BattleScene extends Phaser.Scene {
   private defending = false;
   private resultOpen = false;
   private battleData: BattleData = {};
-  private readonly returnScene = 'VillageScene';
+  private returnScene = 'VillageScene';
   private areaId?: string;
   private enemyType = 'bandit';
   private enemyDefinition: EnemyDefinition = {};
@@ -59,6 +60,7 @@ export class BattleScene extends Phaser.Scene {
     const { width, height } = this.scale;
     DesktopSettings.apply(this.scale);
     this.battleData = { ...data };
+    this.returnScene = data.returnScene ?? 'VillageScene';
     this.areaId = data.areaId;
     this.enemyType = data.enemyType ?? 'bandit';
     const enemyData = (this.registry.get('enemies') as Record<string, EnemyDefinition> | undefined)?.[this.enemyType];
@@ -323,11 +325,11 @@ export class BattleScene extends Phaser.Scene {
 
   private returnToVillage(victory: boolean): void {
     this.scene.start(this.returnScene, {
-      ...(victory ? { questEvent: 'bandit_defeated' } : {}),
       battleOutcome: victory ? 'victory' : 'defeat',
       playerHp: victory ? this.playerHp : 1,
       playerMp: this.playerMp,
-      experience: victory ? 40 : 0,
+      experience: victory ? resolveEnemyReward(this.registry.get('enemies'), this.enemyType).experience : 0,
+      ...(victory && resolveEnemyReward(this.registry.get('enemies'), this.enemyType).questEvent ? { questEvent: resolveEnemyReward(this.registry.get('enemies'), this.enemyType).questEvent } : {}),
       areaId: this.areaId,
     });
   }
@@ -338,7 +340,7 @@ export class BattleScene extends Phaser.Scene {
     this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 620, 260, 0x0f172a, 0.97).setStrokeStyle(2, victory ? 0xfbbf24 : 0x94a3b8);
     this.add.text(this.scale.width / 2, this.scale.height / 2 - 86, message, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '36px', color: victory ? '#fbbf24' : '#e2e8f0', fontStyle: 'bold' }).setOrigin(0.5);
     const details = victory
-      ? '战斗经验 +40\n任务事件：山贼已击败\n奖励将在返回村庄时写入存档'
+      ? `战斗经验 +${resolveEnemyReward(this.registry.get('enemies'), this.enemyType).experience}\n任务事件将按敌人数据结算\n奖励将在返回村庄时写入存档`
       : '角色已经死亡\n本场战斗奖励不会发放\n返回村庄后生命值恢复至 1';
     this.add.text(this.scale.width / 2, this.scale.height / 2 - 5, details, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#cbd5e1', align: 'center' }).setOrigin(0.5);
     this.add.text(this.scale.width / 2, this.scale.height / 2 + 94, victory ? '按 Enter 返回村庄' : '按 R 重试 · 按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#fcd34d' }).setOrigin(0.5);
