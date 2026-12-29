@@ -31,5 +31,6 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, MenuScene, VillageScene, BattleScene, MapScene, SettingsScene],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+game.events.once('ready', () => { game.canvas?.addEventListener('contextmenu', (event) => event.preventDefault()); });
 

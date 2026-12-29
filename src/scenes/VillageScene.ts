@@ -154,6 +154,7 @@ export class VillageScene extends Phaser.Scene {
       DesktopSettings.setZoom(dy > 0 ? Math.max(1, current - 0.25) : Math.min(1.5, current + 0.25));
       DesktopSettings.apply(this.scale);
     });
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (pointer.rightButtonDown()) this.closeTopPanel(); });
 
     void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp, data.battleOutcome, data.mapEvent, data.areaId);
   }
@@ -485,6 +486,13 @@ export class VillageScene extends Phaser.Scene {
     const areas = this.worldManager.getAreas();
     const lines = areas.map((area, index) => `${index + 1}. ${area.name} · ${this.worldManager.canEnter(area.id) ? '已解锁' : '未解锁'}`);
     this.mapText.setText(['世界地图', '', ...lines, '', '按 1-3 进入区域 · 按 M 关闭'].join('\n'));
+  }
+
+  private closeTopPanel(): void {
+    if (this.shopPanel) { this.toggleShop(); return; }
+    if (this.inventoryPanel) { this.toggleInventory(); return; }
+    if (this.skillPanel) { this.toggleSkillPanel(); return; }
+    if (this.questPanel) { this.toggleQuestLog(); }
   }
 
   private enterArea(areaId: AreaId): void {

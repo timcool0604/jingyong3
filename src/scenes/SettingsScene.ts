@@ -39,6 +39,7 @@ export class SettingsScene extends Phaser.Scene {
     exportButton.on('pointerdown', () => this.exportConfig());
     const importButton = this.add.text(width / 2 - 210, height - 125, '导入配置', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '18px', color: '#bfdbfe', backgroundColor: '#1e3a8a', padding: { x: 12, y: 8 } }).setInteractive({ useHandCursor: true });
     importButton.on('pointerdown', () => this.importConfig());
+    [exportButton, importButton].forEach((button) => { button.on('pointerover', () => button.setColor('#fef3c7')); button.on('pointerout', () => button.setColor('#bfdbfe')); });
   }
   private setZoom(value: number): void { DesktopSettings.setZoom(value); DesktopSettings.apply(this.scale); this.refresh(); }
   private refresh(): void {

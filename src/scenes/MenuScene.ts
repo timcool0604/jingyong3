@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { InputManager } from '../systems/InputManager';
+import { styleButton } from '../systems/UiTheme';
 
 export class MenuScene extends Phaser.Scene {
   private readonly inputManager = new InputManager();
@@ -37,9 +38,7 @@ export class MenuScene extends Phaser.Scene {
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    button.on('pointerover', () => button.setFillStyle(0xf59e0b));
-    button.on('pointerout', () => button.setFillStyle(0xd97706));
-    button.on('pointerdown', () => this.startVillage());
+    styleButton(button, buttonText, () => this.startVillage());
     buttonText.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.startVillage());
 
     this.add.text(centerX, height - 58, '按 Enter 或点击按钮开始', {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SKILL_DEFINITIONS, type PlayerStats } from '../systems/PlayerState';
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
+import { styleButton } from '../systems/UiTheme';
 
 type BattleAction = 'attack' | 'taizu_changquan' | 'iron_palm' | 'golden_bell' | 'defend' | 'run';
 
@@ -141,10 +142,7 @@ export class BattleScene extends Phaser.Scene {
   private createActionButton(x: number, y: number, label: string, action: BattleAction): void {
     const button = this.add.rectangle(x, y, 190, 56, 0x334155).setInteractive({ useHandCursor: true });
     const text = this.add.text(x, y, label, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '17px', color: '#f8fafc', fontStyle: 'bold' }).setOrigin(0.5);
-    button.on('pointerover', () => button.setFillStyle(0x475569));
-    button.on('pointerout', () => button.setFillStyle(0x334155));
-    button.on('pointerdown', () => this.chooseAction(action));
-    text.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.chooseAction(action));
+    styleButton(button, text, () => this.chooseAction(action));
   }
 
   private chooseAction(action: BattleAction): void {
