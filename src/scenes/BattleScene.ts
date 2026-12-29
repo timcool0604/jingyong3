@@ -338,6 +338,6 @@ export class BattleScene extends Phaser.Scene {
     this.add.text(this.scale.width / 2, this.scale.height / 2 - 5, details, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#cbd5e1', align: 'center' }).setOrigin(0.5);
     this.add.text(this.scale.width / 2, this.scale.height / 2 + 94, victory ? '按 Enter 返回村庄' : '按 R 重试 · 按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#fcd34d' }).setOrigin(0.5);
     this.inputManager.createKey(this, 'confirm').once('down', () => this.returnToVillage(victory));
-    if (!victory) this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R).once('down', () => this.scene.restart(this.battleData));
+    if (!victory) this.inputManager.createKey(this, 'retry').once('down', () => this.scene.restart(this.battleData));
   }
 }
