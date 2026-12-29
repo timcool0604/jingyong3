@@ -1,25 +1,29 @@
 export interface GameDataRegistry { quests?: unknown; skills?: unknown; enemies?: unknown; maps?: unknown; characters?: unknown; items?: unknown; shop?: unknown; errors?: string[]; }
-import { validateArray } from './DataValidator';
+import { validateArray, validateQuestReferences, validateRanges, validateUniqueIds } from './DataValidator';
 
 export class DataLoader {
   static async loadAll(): Promise<GameDataRegistry> {
+    const errors: string[] = [];
+    const safe = (path: string) => this.load(path).catch((error: Error) => { errors.push(error.message); return []; });
     const [quests, skills, enemies, maps, characters, items, shop] = await Promise.all([
-      this.load('/data/quests/quests.json'),
-      this.load('/data/skills/skills.json'),
-      this.load('/data/enemies/enemies.json'),
-      this.load('/data/maps/maps.json'),
-      this.load('/data/characters/characters.json'),
-      this.load('/data/items/items.json'),
-      this.load('/data/shop/shop.json'),
+      safe('/data/quests/quests.json'), safe('/data/skills/skills.json'), safe('/data/enemies/enemies.json'), safe('/data/maps/maps.json'),
+      safe('/data/characters/characters.json'), safe('/data/items/items.json'), safe('/data/shop/shop.json'),
     ]);
-    const errors = [
+    errors.push(...[
       ...validateArray(quests, 'quests', ['id', 'title']).errors,
       ...validateArray(skills, 'skills', ['id', 'name', 'cost']).errors,
       ...validateArray(enemies, 'enemies', []).errors,
       ...validateArray(characters, 'characters', ['id', 'stats']).errors,
       ...validateArray(items, 'items', ['id', 'name', 'type']).errors,
       ...validateArray(shop, 'shop', ['itemId', 'price']).errors,
-    ];
+      ...validateUniqueIds(quests, 'quests'),
+      ...validateUniqueIds(skills, 'skills'),
+      ...validateUniqueIds(characters, 'characters'),
+      ...validateUniqueIds(items, 'items'),
+      ...validateQuestReferences(quests),
+      ...validateRanges(skills, 'skills', ['cost', 'cooldown', 'requiredLevel']),
+      ...validateRanges(shop, 'shop', ['price']),
+    ]);
     return { quests, skills, enemies, maps, characters, items, shop, errors };
   }
 

@@ -24,6 +24,26 @@ const SAVE_KEY = 'autosave';
 const FALLBACK_KEY = 'jy3-remake-autosave';
 
 export class SaveManager {
+  static migrate(raw: unknown): SaveData | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const source = raw as Partial<SaveData> & { version?: number };
+    if (source.version && source.version > 1) return null;
+    const player = source.player && typeof source.player.x === 'number' && typeof source.player.y === 'number'
+      ? source.player
+      : { x: 640, y: 440 };
+    return {
+      version: 1,
+      dataVersion: 1,
+      scene: 'VillageScene',
+      savedAt: typeof source.savedAt === 'string' ? source.savedAt : new Date(0).toISOString(),
+      player,
+      quests: source.quests ?? {},
+      playerProgress: source.playerProgress ?? { gold: 0, reputation: 0 },
+      playerState: source.playerState,
+      world: source.world,
+    };
+  }
+
   static async save(data: SaveData): Promise<void> {
     try {
       const database = await this.openDatabase();
@@ -49,7 +69,7 @@ export class SaveManager {
         request.onsuccess = () => resolve(request.result as SaveData | undefined);
         request.onerror = () => reject(request.error ?? new Error('IndexedDB 读取失败'));
       });
-      return result ?? this.loadFallback();
+      return this.migrate(result) ?? this.loadFallback();
     } catch (error) {
       console.warn('IndexedDB 不可用，改用 localStorage 读取。', error);
       return this.loadFallback();
@@ -60,7 +80,7 @@ export class SaveManager {
     const raw = window.localStorage.getItem(FALLBACK_KEY);
     if (!raw) return null;
     try {
-      return JSON.parse(raw) as SaveData;
+      return this.migrate(JSON.parse(raw));
     } catch {
       return null;
     }
