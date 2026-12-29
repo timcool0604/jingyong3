@@ -6,8 +6,8 @@ export class DataLoader {
     const errors: string[] = [];
     const safe = (path: string) => this.load(path).catch((error: Error) => { errors.push(error.message); return []; });
     const [quests, skills, enemies, maps, characters, items, shop] = await Promise.all([
-      safe('/data/quests/quests.json'), safe('/data/skills/skills.json'), safe('/data/enemies/enemies.json'), safe('/data/maps/maps.json'),
-      safe('/data/characters/characters.json'), safe('/data/items/items.json'), safe('/data/shop/shop.json'),
+      safe('./data/quests/quests.json'), safe('./data/skills/skills.json'), safe('./data/enemies/enemies.json'), safe('./data/maps/maps.json'),
+      safe('./data/characters/characters.json'), safe('./data/items/items.json'), safe('./data/shop/shop.json'),
     ]);
     errors.push(...[
       ...validateArray(quests, 'quests', ['id', 'title']).errors,
