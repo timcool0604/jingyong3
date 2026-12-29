@@ -1,6 +1,8 @@
 export interface PlayerStats {
   hp: number;
   maxHp: number;
+  mp: number;
+  maxMp: number;
   attack: number;
   defense: number;
   speed: number;
@@ -12,10 +14,15 @@ export interface SkillDefinition {
   description: string;
   power: number;
   requiredLevel: number;
+  cost: number;
+  cooldown: number;
+  effect?: 'damage' | 'defenseBuff';
 }
 
 export const SKILL_DEFINITIONS: SkillDefinition[] = [
-  { id: 'taizu_changquan', name: '太祖长拳', description: '刚猛的基础拳法，造成较高伤害。', power: 1.35, requiredLevel: 2 },
+  { id: 'taizu_changquan', name: '太祖长拳', description: '刚猛的基础拳法，造成较高伤害。', power: 1.35, requiredLevel: 2, cost: 10, cooldown: 0, effect: 'damage' },
+  { id: 'iron_palm', name: '铁砂掌', description: '沉重掌力，伤害更高但需要冷却。', power: 1.7, requiredLevel: 3, cost: 18, cooldown: 2, effect: 'damage' },
+  { id: 'golden_bell', name: '金钟罩', description: '强化护体真气，短时间提升防御。', power: 0, requiredLevel: 2, cost: 12, cooldown: 3, effect: 'defenseBuff' },
 ];
 
 export interface InventoryItem {
@@ -48,7 +55,7 @@ export interface PlayerSnapshot {
 
 export class PlayerStateManager {
   private readonly state: PlayerSnapshot = {
-    stats: { hp: 100, maxHp: 100, attack: 14, defense: 8, speed: 10 },
+    stats: { hp: 100, maxHp: 100, mp: 50, maxMp: 50, attack: 14, defense: 8, speed: 10 },
     level: 1,
     experience: 0,
     experienceToNext: 100,
@@ -111,9 +118,11 @@ export class PlayerStateManager {
       this.state.skillPoints += 1;
       this.state.experienceToNext = Math.round(this.state.experienceToNext * 1.25);
       this.state.stats.maxHp += 10;
+      this.state.stats.maxMp += 5;
       this.state.stats.attack += 2;
       this.state.stats.defense += 1;
       this.state.stats.hp = this.state.stats.maxHp;
+      this.state.stats.mp = this.state.stats.maxMp;
       levelsGained += 1;
     }
     return levelsGained;
@@ -127,15 +136,30 @@ export class PlayerStateManager {
     return true;
   }
 
+  getSkill(skillId: string): SkillDefinition | undefined {
+    return SKILL_DEFINITIONS.find((skill) => skill.id === skillId);
+  }
+
+  spendMp(amount: number): boolean {
+    if (this.state.stats.mp < amount) return false;
+    this.state.stats.mp -= amount;
+    return true;
+  }
+
+  setMp(mp: number): void {
+    this.state.stats.mp = Math.max(0, Math.min(this.state.stats.maxMp, mp));
+  }
+
   hasSkill(skillId: string): boolean {
     return this.state.skills.includes(skillId);
   }
 
   getSkillLines(): string[] {
     return SKILL_DEFINITIONS.map((skill) => {
-      if (this.state.skills.includes(skill.id)) return `✓ ${skill.name}：已学习`;
-      if (this.state.level < skill.requiredLevel) return `— ${skill.name}：需要等级 ${skill.requiredLevel}`;
-      return `○ ${skill.name}：可学习（需要 1 技能点）`;
+      const details = `内力 ${skill.cost} · 冷却 ${skill.cooldown} 回合`;
+      if (this.state.skills.includes(skill.id)) return `✓ ${skill.name}：已学习（${details}）`;
+      if (this.state.level < skill.requiredLevel) return `— ${skill.name}：需要等级 ${skill.requiredLevel}（${details}）`;
+      return `○ ${skill.name}：可学习（需要 1 技能点，${details}）`;
     });
   }
 

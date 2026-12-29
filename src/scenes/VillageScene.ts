@@ -13,6 +13,7 @@ type DirectionKeys = {
 type VillageSceneData = {
   questEvent?: string;
   playerHp?: number;
+  playerMp?: number;
   experience?: number;
 };
 
@@ -31,6 +32,8 @@ export class VillageScene extends Phaser.Scene {
   private healKey!: Phaser.Input.Keyboard.Key;
   private skillKey!: Phaser.Input.Keyboard.Key;
   private learnSkillKey!: Phaser.Input.Keyboard.Key;
+  private learnSkillKey2!: Phaser.Input.Keyboard.Key;
+  private learnSkillKey3!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
@@ -88,6 +91,8 @@ export class VillageScene extends Phaser.Scene {
     this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
     this.skillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L);
     this.learnSkillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
+    this.learnSkillKey2 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
+    this.learnSkillKey3 = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
@@ -119,7 +124,7 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
 
-    void this.loadGame(data.questEvent, data.playerHp, data.experience);
+    void this.loadGame(data.questEvent, data.playerHp, data.experience, data.playerMp);
   }
 
   update(): void {
@@ -135,9 +140,13 @@ export class VillageScene extends Phaser.Scene {
       this.toggleQuestLog();
       return;
     }
-    if (this.skillPanel && Phaser.Input.Keyboard.JustDown(this.learnSkillKey)) {
-      if (this.playerState.learnSkill('taizu_changquan')) {
-        this.statusText.setText('状态：已学习太祖长拳');
+    const learnOne = Phaser.Input.Keyboard.JustDown(this.learnSkillKey);
+    const learnTwo = Phaser.Input.Keyboard.JustDown(this.learnSkillKey2);
+    const learnThree = Phaser.Input.Keyboard.JustDown(this.learnSkillKey3);
+    if (this.skillPanel && (learnOne || learnTwo || learnThree)) {
+      const skillId = learnOne ? 'taizu_changquan' : learnTwo ? 'iron_palm' : 'golden_bell';
+      if (this.playerState.learnSkill(skillId)) {
+        this.statusText.setText(`状态：已学习${this.playerState.getSkill(skillId)?.name ?? '技能'}`);
         this.renderSkillPanel();
         void this.saveGame();
       }
@@ -326,7 +335,7 @@ export class VillageScene extends Phaser.Scene {
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
 
-  private async loadGame(questEvent?: string, playerHp?: number, experience?: number): Promise<void> {
+  private async loadGame(questEvent?: string, playerHp?: number, experience?: number, playerMp?: number): Promise<void> {
     const data = await SaveManager.load();
     if (data && data.version === 1 && data.scene === 'VillageScene') {
       this.questManager.restore(data.quests as QuestSnapshot | undefined, data.playerProgress);
@@ -345,6 +354,7 @@ export class VillageScene extends Phaser.Scene {
       this.statusText.setText('状态：探索中');
     }
     if (typeof playerHp === 'number') this.playerState.setHp(playerHp);
+    if (typeof playerMp === 'number') this.playerState.setMp(playerMp);
     if (typeof experience === 'number') this.applyExperience(experience);
     if (questEvent) {
       const result = this.questManager.applyEvent(questEvent);
@@ -511,7 +521,7 @@ export class VillageScene extends Phaser.Scene {
     this.inventoryText.setText([
       '角色与背包',
       '',
-      `生命：${base.hp}/${base.maxHp}`,
+      `生命：${base.hp}/${base.maxHp}    内力：${base.mp}/${base.maxMp}`,
       `攻击：${combat.attack}（基础 ${base.attack}）`,
       `防御：${combat.defense}（基础 ${base.defense}）`,
       `金币：${progress.gold}    声望：${progress.reputation}`,
@@ -558,7 +568,7 @@ export class VillageScene extends Phaser.Scene {
       '',
       ...this.playerState.getSkillLines(),
       '',
-      '按 1 学习太祖长拳 · 按 L 关闭',
+      '按 1 学习太祖长拳 · 按 2 学习铁砂掌 · 按 3 学习金钟罩 · 按 L 关闭',
     ].join('\n'));
   }
 
