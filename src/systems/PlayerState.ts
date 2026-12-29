@@ -17,13 +17,18 @@ export interface SkillDefinition {
   cost: number;
   cooldown: number;
   effect?: 'damage' | 'defenseBuff' | 'poison';
+  learning?: { requiredLevel: number; skillPoints: number; prerequisiteSkills?: string[] };
 }
 
 export const SKILL_DEFINITIONS: SkillDefinition[] = [
-  { id: 'taizu_changquan', name: '太祖长拳', description: '刚猛的基础拳法，造成较高伤害。', power: 1.35, requiredLevel: 2, cost: 10, cooldown: 0, effect: 'damage' },
-  { id: 'iron_palm', name: '铁砂掌', description: '沉重掌力，伤害更高并附带中毒。', power: 1.7, requiredLevel: 3, cost: 18, cooldown: 2, effect: 'poison' },
-  { id: 'golden_bell', name: '金钟罩', description: '强化护体真气，短时间提升防御。', power: 0, requiredLevel: 2, cost: 12, cooldown: 3, effect: 'defenseBuff' },
+  // 运行时由 public/data/skills/skills.json 注册，保留空注册表避免代码内配置漂移。
 ];
+
+export interface GrowthDefinition {
+  experienceToNext: number;
+  experienceMultiplier: number;
+  levelUp: { maxHp: number; maxMp: number; attack: number; defense: number; skillPoints: number };
+}
 
 export interface InventoryItem {
   id: string;
@@ -70,21 +75,25 @@ export class PlayerStateManager {
     equipment: {},
     purchaseHistory: {},
   };
+  private growth: GrowthDefinition = { experienceToNext: 100, experienceMultiplier: 1.25, levelUp: { maxHp: 10, maxMp: 5, attack: 2, defense: 1, skillPoints: 1 } };
 
   loadSkillDefinitions(raw: unknown): void {
-    if (!Array.isArray(raw) || raw.length === 0) return;
+    if (!Array.isArray(raw)) return;
+    SKILL_DEFINITIONS.splice(0, SKILL_DEFINITIONS.length);
     for (const item of raw as SkillDefinition[]) {
-      const existing = SKILL_DEFINITIONS.find((skill) => skill.id === item.id);
-      if (existing) Object.assign(existing, item);
-      else SKILL_DEFINITIONS.push(item);
+      SKILL_DEFINITIONS.push(item);
     }
   }
 
   loadCharacterData(raw: unknown, itemsRaw?: unknown): void {
     if (!Array.isArray(raw) || !raw[0]) return;
-    const character = raw[0] as { stats?: PlayerStats; startingGold?: number; startingItems?: Array<{ id: string; quantity: number }>; startingEquipment?: EquipmentState };
+    const character = raw[0] as { stats?: PlayerStats; startingGold?: number; startingItems?: Array<{ id: string; quantity: number }>; startingEquipment?: EquipmentState; growth?: GrowthDefinition };
     if (character.stats) this.state.stats = { ...this.state.stats, ...character.stats };
     if (typeof character.startingGold === 'number' && this.state.gold === 50) this.state.gold = character.startingGold;
+    if (character.growth) {
+      this.growth = { ...this.growth, ...character.growth, levelUp: { ...this.growth.levelUp, ...character.growth.levelUp } };
+      this.state.experienceToNext = this.growth.experienceToNext;
+    }
     if (Array.isArray(character.startingItems) && Array.isArray(itemsRaw)) {
       const definitions = new Map((itemsRaw as ItemDefinition[]).map((item) => [item.id, item]));
       const inventory = character.startingItems.flatMap((entry) => {
@@ -142,12 +151,12 @@ export class PlayerStateManager {
     while (this.state.experience >= this.state.experienceToNext) {
       this.state.experience -= this.state.experienceToNext;
       this.state.level += 1;
-      this.state.skillPoints += 1;
-      this.state.experienceToNext = Math.round(this.state.experienceToNext * 1.25);
-      this.state.stats.maxHp += 10;
-      this.state.stats.maxMp += 5;
-      this.state.stats.attack += 2;
-      this.state.stats.defense += 1;
+      this.state.skillPoints += this.growth.levelUp.skillPoints;
+      this.state.experienceToNext = Math.round(this.state.experienceToNext * this.growth.experienceMultiplier);
+      this.state.stats.maxHp += this.growth.levelUp.maxHp;
+      this.state.stats.maxMp += this.growth.levelUp.maxMp;
+      this.state.stats.attack += this.growth.levelUp.attack;
+      this.state.stats.defense += this.growth.levelUp.defense;
       this.state.stats.hp = this.state.stats.maxHp;
       this.state.stats.mp = this.state.stats.maxMp;
       levelsGained += 1;
@@ -157,9 +166,10 @@ export class PlayerStateManager {
 
   learnSkill(skillId: string): boolean {
     const definition = SKILL_DEFINITIONS.find((skill) => skill.id === skillId);
-    if (!definition || this.state.skills.includes(skillId) || this.state.skillPoints <= 0 || this.state.level < definition.requiredLevel) return false;
+    const learning = definition?.learning ?? { requiredLevel: definition?.requiredLevel ?? 1, skillPoints: 1, prerequisiteSkills: [] };
+    if (!definition || this.state.skills.includes(skillId) || this.state.skillPoints < learning.skillPoints || this.state.level < learning.requiredLevel || (learning.prerequisiteSkills ?? []).some((id) => !this.state.skills.includes(id))) return false;
     this.state.skills.push(skillId);
-    this.state.skillPoints -= 1;
+    this.state.skillPoints -= learning.skillPoints;
     return true;
   }
 
@@ -185,8 +195,9 @@ export class PlayerStateManager {
     return SKILL_DEFINITIONS.map((skill) => {
       const details = `内力 ${skill.cost} · 冷却 ${skill.cooldown} 回合`;
       if (this.state.skills.includes(skill.id)) return `✓ ${skill.name}：已学习（${details}）`;
-      if (this.state.level < skill.requiredLevel) return `— ${skill.name}：需要等级 ${skill.requiredLevel}（${details}）`;
-      return `○ ${skill.name}：可学习（需要 1 技能点，${details}）`;
+      const learning = skill.learning ?? { requiredLevel: skill.requiredLevel, skillPoints: 1 };
+      if (this.state.level < learning.requiredLevel) return `— ${skill.name}：需要等级 ${learning.requiredLevel}（${details}）`;
+      return `○ ${skill.name}：可学习（需要 ${learning.skillPoints} 技能点，${details}）`;
     });
   }
 

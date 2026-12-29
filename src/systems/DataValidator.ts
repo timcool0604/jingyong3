@@ -105,3 +105,55 @@ export function validateQuestConditions(value: unknown): string[] {
   });
   return errors;
 }
+
+export function validateGrowthDefinitions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const errors: string[] = [];
+  value.forEach((character, index) => {
+    const growth = character && typeof character === 'object' ? (character as Record<string, unknown>).growth : undefined;
+    if (!growth || typeof growth !== 'object') { errors.push(`characters[${index}] 缺少 growth`); return; }
+    const record = growth as Record<string, unknown>;
+    if (typeof record.experienceToNext !== 'number' || record.experienceToNext <= 0) errors.push(`characters[${index}].growth.experienceToNext 必须是正数`);
+    if (typeof record.experienceMultiplier !== 'number' || record.experienceMultiplier <= 1) errors.push(`characters[${index}].growth.experienceMultiplier 必须大于 1`);
+    const levelUp = record.levelUp;
+    if (!levelUp || typeof levelUp !== 'object') { errors.push(`characters[${index}].growth.levelUp 缺失`); return; }
+    ['maxHp', 'maxMp', 'attack', 'defense', 'skillPoints'].forEach((field) => {
+      if (typeof (levelUp as Record<string, unknown>)[field] !== 'number' || ((levelUp as Record<string, unknown>)[field] as number) < 0) errors.push(`characters[${index}].growth.levelUp.${field} 必须是非负数`);
+    });
+  });
+  return errors;
+}
+
+export function validateSkillLearning(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set(value.map((skill) => skill && typeof skill === 'object' ? (skill as Record<string, unknown>).id : undefined));
+  const errors: string[] = [];
+  value.forEach((skill, index) => {
+    if (!skill || typeof skill !== 'object') return;
+    const learning = (skill as Record<string, unknown>).learning;
+    if (!learning || typeof learning !== 'object') { errors.push(`skills[${index}] 缺少 learning`); return; }
+    const record = learning as Record<string, unknown>;
+    if (typeof record.requiredLevel !== 'number' || record.requiredLevel < 1) errors.push(`skills[${index}].learning.requiredLevel 必须是正整数`);
+    if (typeof record.skillPoints !== 'number' || record.skillPoints < 1) errors.push(`skills[${index}].learning.skillPoints 必须是正整数`);
+    if (record.prerequisiteSkills !== undefined) {
+      if (!Array.isArray(record.prerequisiteSkills)) errors.push(`skills[${index}].learning.prerequisiteSkills 必须是数组`);
+      else record.prerequisiteSkills.forEach((id) => { if (typeof id !== 'string' || !ids.has(id)) errors.push(`skills[${index}] 前置武功不存在：${String(id)}`); });
+    }
+  });
+  return errors;
+}
+
+export function validateMapDefinitions(value: unknown): string[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ['maps 必须是对象'];
+  const errors: string[] = [];
+  Object.entries(value as Record<string, unknown>).forEach(([id, map]) => {
+    if (!map || typeof map !== 'object') { errors.push(`maps.${id} 必须是对象`); return; }
+    const entry = map as Record<string, unknown>;
+    if (typeof entry.path !== 'string' || !entry.path) errors.push(`maps.${id}.path 必须是非空字符串`);
+    if (entry.event !== undefined) {
+      const event = entry.event;
+      if (!event || typeof event !== 'object' || typeof (event as Record<string, unknown>).id !== 'string' || !(event as Record<string, unknown>).id) errors.push(`maps.${id}.event.id 必须是非空字符串`);
+    }
+  });
+  return errors;
+}

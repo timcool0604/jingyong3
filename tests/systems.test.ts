@@ -17,6 +17,9 @@ describe('游戏数据管理器', () => {
   });
   it('技能学习消耗技能点并保持技能状态', () => {
     const player = new PlayerStateManager();
+    player.loadSkillDefinitions([
+      { id: 'iron_palm', name: '铁砂掌', description: '', power: 1.7, requiredLevel: 3, cost: 18, cooldown: 2, effect: 'poison', learning: { requiredLevel: 3, skillPoints: 1 } },
+    ]);
     player.restore({ level: 3, skillPoints: 2 });
     expect(player.learnSkill('iron_palm')).toBe(true);
     expect(player.hasSkill('iron_palm')).toBe(true);

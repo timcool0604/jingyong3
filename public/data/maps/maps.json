@@ -1,1 +1,1 @@
-{"village":"assets/maps/village.json","forest":"assets/maps/forest.json","ferry":"assets/maps/ferry.json"}
+{"village":{"path":"assets/maps/village.json","name":"青石村","description":"任务和商店的起点。"},"forest":{"path":"assets/maps/forest.json","name":"青竹山林","description":"山贼出没的山路，藏着草药。","unlockQuest":"village_bandit_problem","event":{"id":"forest_herb_found","name":"采集山林草药"}},"ferry":{"path":"assets/maps/ferry.json","name":"东边渡口","description":"通往更大江湖的水路。","unlockQuest":"village_ferry_letter","event":{"id":"ferry_waypoint_found","name":"调查渡口告示"}}}

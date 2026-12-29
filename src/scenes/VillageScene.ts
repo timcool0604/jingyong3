@@ -87,6 +87,7 @@ export class VillageScene extends Phaser.Scene {
   create(data: VillageSceneData = {}): void {
     DesktopSettings.apply(this.scale);
     this.questManager.loadDefinitions(this.registry.get('quests'));
+    this.worldManager.loadDefinitions(this.registry.get('maps'));
     this.playerState.loadSkillDefinitions(this.registry.get('skills'));
     this.playerState.loadCharacterData(this.registry.get('characters'), this.registry.get('items'));
     this.shopManager.loadData(this.registry.get('shop'), this.registry.get('items'));

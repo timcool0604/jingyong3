@@ -17,11 +17,7 @@ export interface WorldSnapshot {
   eventFlags: string[];
 }
 
-export const AREA_DEFINITIONS: AreaDefinition[] = [
-  { id: 'village', name: '青石村', description: '任务和商店的起点。' },
-  { id: 'forest', name: '青竹山林', description: '山贼出没的山路，藏着草药。', unlockQuest: 'village_bandit_problem', eventId: 'forest_herb_found', eventName: '采集山林草药' },
-  { id: 'ferry', name: '东边渡口', description: '通往更大江湖的水路。', unlockQuest: 'village_ferry_letter', eventId: 'ferry_waypoint_found', eventName: '调查渡口告示' },
-];
+export const AREA_DEFINITIONS: AreaDefinition[] = [];
 
 export class WorldManager {
   private readonly state: WorldSnapshot = {
@@ -29,6 +25,14 @@ export class WorldManager {
     visitedAreas: ['village'],
     eventFlags: [],
   };
+
+  loadDefinitions(raw: unknown): void {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+    AREA_DEFINITIONS.splice(0, AREA_DEFINITIONS.length);
+    Object.entries(raw as Record<string, { name?: string; description?: string; unlockQuest?: string; event?: { id?: string; name?: string } }>).forEach(([id, value]) => {
+      AREA_DEFINITIONS.push({ id: id as AreaId, name: value.name ?? id, description: value.description ?? '', unlockQuest: value.unlockQuest, eventId: value.event?.id, eventName: value.event?.name });
+    });
+  }
 
   restore(snapshot?: WorldSnapshot): void {
     if (!snapshot) return;

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { AREA_DEFINITIONS, type AreaId } from '../systems/WorldManager';
+import { AREA_DEFINITIONS, WorldManager, type AreaId } from '../systems/WorldManager';
 import { getCollisionRects, type TiledMapData } from '../systems/TiledImporter';
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
@@ -28,13 +28,16 @@ export class MapScene extends Phaser.Scene {
   }
 
   preload(): void {
-    const mapIndex = this.registry.get('maps') as Record<string, string> | undefined;
-    this.load.tilemapTiledJSON(`map-${this.areaId}`, mapIndex?.[this.areaId] ?? `assets/maps/${this.areaId}.json`);
+    const mapIndex = this.registry.get('maps') as Record<string, { path?: string }> | undefined;
+    this.load.tilemapTiledJSON(`map-${this.areaId}`, mapIndex?.[this.areaId]?.path ?? `assets/maps/${this.areaId}.json`);
     this.load.svg('world_tiles', 'assets/maps/world_tiles.svg', { width: 128, height: 128 });
   }
 
   create(data: MapSceneData = {}): void {
     DesktopSettings.apply(this.scale);
+    const mapIndex = this.registry.get('maps');
+    const worldConfig = new WorldManager();
+    worldConfig.loadDefinitions(mapIndex);
     this.areaId = data.areaId ?? 'village';
     const area = AREA_DEFINITIONS.find((entry) => entry.id === this.areaId) ?? AREA_DEFINITIONS[0];
     const { width, height } = this.scale;
