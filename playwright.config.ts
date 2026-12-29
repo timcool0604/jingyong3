@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [
-    ['list'],
+    [process.env.GITHUB_ACTIONS ? 'github' : 'list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'test-results/e2e-junit.xml' }],
   ],
