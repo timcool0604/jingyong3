@@ -19,4 +19,12 @@ describe('快捷键系统', () => {
     manager.reset();
     expect(manager.get('shop')).toBe('O');
   });
+  it('导出并导入快捷键配置', () => {
+    const manager = new InputManager();
+    const raw = manager.exportConfig();
+    expect(manager.importConfig(raw)).toBeNull();
+    expect(manager.importConfig('{"version":1,"bindings":{"shop":"P"}}')).toBeNull();
+    expect(manager.get('shop')).toBe('P');
+    expect(manager.importConfig('{"version":1,"bindings":{"shop":"I"}}')).toContain('重复键位');
+  });
 });

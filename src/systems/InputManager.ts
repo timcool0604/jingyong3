@@ -19,6 +19,18 @@ export class InputManager {
   actions(): InputAction[] { return Object.keys(this.bindings) as InputAction[]; }
   label(action: InputAction): string { return ({ up: '向上', down: '向下', left: '向左', right: '向右', interact: '交互', battle: '战斗', inventory: '背包', quest: '任务', skills: '技能', shop: '商店', map: '地图', save: '保存', load: '读档', attack: '普通攻击', skill1: '武功1', skill2: '武功2', skill3: '武功3', defend: '防御', run: '撤退', cancel: '取消', confirm: '确认', zoom1: '缩放100%', zoom2: '缩放125%', zoom3: '缩放150%', resetBindings: '恢复默认', retry: '重试' })[action]; }
   reset(): void { Object.assign(this.bindings, DEFAULT_BINDINGS); this.save(); }
+  exportConfig(): string { return JSON.stringify({ version: 1, bindings: this.bindings }, null, 2); }
+  importConfig(raw: string): string | null {
+    try {
+      const parsed = JSON.parse(raw) as { version?: number; bindings?: Partial<KeyBindings> };
+      if (parsed.version !== 1 || !parsed.bindings) return '配置版本无效';
+      const next = { ...this.bindings };
+      for (const action of this.actions()) if (parsed.bindings[action]) next[action] = String(parsed.bindings[action]).toUpperCase();
+      const seen = new Set<string>();
+      for (const action of this.actions()) { if (seen.has(next[action])) return `配置存在重复键位：${next[action]}`; seen.add(next[action]); }
+      Object.assign(this.bindings, next); this.save(); return null;
+    } catch { return '配置文件不是有效 JSON'; }
+  }
   private save(): void { if (typeof window !== 'undefined') window.localStorage.setItem('jy3-keybindings', JSON.stringify(this.bindings)); }
   private static loadBindings(): Partial<KeyBindings> {
     try { return typeof window === 'undefined' ? {} : JSON.parse(window.localStorage.getItem('jy3-keybindings') ?? '{}') as Partial<KeyBindings>; } catch { return {}; }
