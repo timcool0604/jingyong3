@@ -277,7 +277,14 @@ test.describe('桌面端垂直切片浏览器流程', () => {
 
     await page.waitForTimeout(1400);
     await page.keyboard.press('4');
-    await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').chooseAction('golden_bell'));
+    await page.evaluate(() => {
+      const scene = (window as any).__JY3_GAME__.scene.getScene('BattleScene');
+      // 敌人 AI 的眩晕概率是随机的，测试在验证金钟罩前清除该状态，避免环境随机性影响结果。
+      scene.playerStunTurns = 0;
+      scene.playerMp = Math.max(scene.playerMp, 50);
+      scene.busy = false;
+      scene.chooseAction('golden_bell');
+    });
     await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').defenseBuffTurns))).toBeGreaterThan(0);
 
     await page.evaluate(() => {
