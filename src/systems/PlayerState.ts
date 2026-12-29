@@ -6,6 +6,18 @@ export interface PlayerStats {
   speed: number;
 }
 
+export interface SkillDefinition {
+  id: string;
+  name: string;
+  description: string;
+  power: number;
+  requiredLevel: number;
+}
+
+export const SKILL_DEFINITIONS: SkillDefinition[] = [
+  { id: 'taizu_changquan', name: '太祖长拳', description: '刚猛的基础拳法，造成较高伤害。', power: 1.35, requiredLevel: 2 },
+];
+
 export interface InventoryItem {
   id: string;
   name: string;
@@ -23,6 +35,11 @@ export interface EquipmentState {
 
 export interface PlayerSnapshot {
   stats: PlayerStats;
+  level: number;
+  experience: number;
+  experienceToNext: number;
+  skillPoints: number;
+  skills: string[];
   gold: number;
   reputation: number;
   inventory: InventoryItem[];
@@ -32,6 +49,11 @@ export interface PlayerSnapshot {
 export class PlayerStateManager {
   private readonly state: PlayerSnapshot = {
     stats: { hp: 100, maxHp: 100, attack: 14, defense: 8, speed: 10 },
+    level: 1,
+    experience: 0,
+    experienceToNext: 100,
+    skillPoints: 0,
+    skills: ['basic_attack'],
     gold: 0,
     reputation: 0,
     inventory: [
@@ -44,6 +66,11 @@ export class PlayerStateManager {
   restore(snapshot?: Partial<PlayerSnapshot>): void {
     if (!snapshot) return;
     if (snapshot.stats) this.state.stats = { ...this.state.stats, ...snapshot.stats };
+    if (typeof snapshot.level === 'number') this.state.level = snapshot.level;
+    if (typeof snapshot.experience === 'number') this.state.experience = snapshot.experience;
+    if (typeof snapshot.experienceToNext === 'number') this.state.experienceToNext = snapshot.experienceToNext;
+    if (typeof snapshot.skillPoints === 'number') this.state.skillPoints = snapshot.skillPoints;
+    if (snapshot.skills) this.state.skills = [...snapshot.skills];
     if (typeof snapshot.gold === 'number') this.state.gold = snapshot.gold;
     if (typeof snapshot.reputation === 'number') this.state.reputation = snapshot.reputation;
     if (snapshot.inventory) this.state.inventory = snapshot.inventory.map((item) => ({ ...item }));
@@ -73,6 +100,43 @@ export class PlayerStateManager {
 
   addReputation(amount: number): void {
     this.state.reputation += amount;
+  }
+
+  addExperience(amount: number): number {
+    let levelsGained = 0;
+    this.state.experience += Math.max(0, amount);
+    while (this.state.experience >= this.state.experienceToNext) {
+      this.state.experience -= this.state.experienceToNext;
+      this.state.level += 1;
+      this.state.skillPoints += 1;
+      this.state.experienceToNext = Math.round(this.state.experienceToNext * 1.25);
+      this.state.stats.maxHp += 10;
+      this.state.stats.attack += 2;
+      this.state.stats.defense += 1;
+      this.state.stats.hp = this.state.stats.maxHp;
+      levelsGained += 1;
+    }
+    return levelsGained;
+  }
+
+  learnSkill(skillId: string): boolean {
+    const definition = SKILL_DEFINITIONS.find((skill) => skill.id === skillId);
+    if (!definition || this.state.skills.includes(skillId) || this.state.skillPoints <= 0 || this.state.level < definition.requiredLevel) return false;
+    this.state.skills.push(skillId);
+    this.state.skillPoints -= 1;
+    return true;
+  }
+
+  hasSkill(skillId: string): boolean {
+    return this.state.skills.includes(skillId);
+  }
+
+  getSkillLines(): string[] {
+    return SKILL_DEFINITIONS.map((skill) => {
+      if (this.state.skills.includes(skill.id)) return `✓ ${skill.name}：已学习`;
+      if (this.state.level < skill.requiredLevel) return `— ${skill.name}：需要等级 ${skill.requiredLevel}`;
+      return `○ ${skill.name}：可学习（需要 1 技能点）`;
+    });
   }
 
   addItem(item: InventoryItem): void {

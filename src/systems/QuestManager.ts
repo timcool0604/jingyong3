@@ -3,6 +3,7 @@ export type QuestStatus = 'available' | 'active' | 'completed';
 export interface QuestReward {
   gold: number;
   reputation: number;
+  experience: number;
   item?: {
     id: string;
     name: string;
@@ -51,7 +52,7 @@ export const QUEST_DEFINITIONS: QuestDefinition[] = [
     title: '驱逐山贼',
     description: '击败骚扰青石村的山贼。',
     triggerEvent: 'bandit_defeated',
-    reward: { gold: 50, reputation: 1, item: { id: 'healing_herb', name: '金疮药', quantity: 1, type: 'consumable', heal: 25 } },
+    reward: { gold: 50, reputation: 1, experience: 60, item: { id: 'healing_herb', name: '金疮药', quantity: 1, type: 'consumable', heal: 25 } },
   },
   {
     id: QUEST_IDS.ferryLetter,
@@ -59,7 +60,7 @@ export const QUEST_DEFINITIONS: QuestDefinition[] = [
     description: '将村长的信送到东边渡口。',
     triggerEvent: 'letter_delivered',
     prerequisite: QUEST_IDS.banditProblem,
-    reward: { gold: 30, reputation: 1 },
+    reward: { gold: 30, reputation: 1, experience: 45 },
   },
 ];
 
@@ -165,7 +166,7 @@ export class QuestManager {
   getLogLines(): string[] {
     return QUEST_DEFINITIONS.map((definition) => {
       const state = this.quests[definition.id];
-      const reward = `奖励 ${definition.reward.gold} 金、声望 +${definition.reward.reputation}`;
+      const reward = `奖励 ${definition.reward.gold} 金、经验 ${definition.reward.experience}、声望 +${definition.reward.reputation}`;
       if (state.status === 'completed') return `✓ ${definition.title}（已完成，${reward}）`;
       if (state.status === 'active') return `• ${definition.title}（进行中 ${state.progress}/${state.required}，${reward}）`;
       if (this.getAvailableQuests().some((quest) => quest.id === definition.id)) return `○ ${definition.title}（可接取，${reward}）`;

@@ -6,6 +6,7 @@ type BattleAction = 'attack' | 'skill' | 'defend' | 'run';
 type BattleData = {
   returnScene?: string;
   playerStats?: PlayerStats;
+  skills?: string[];
 };
 
 export class BattleScene extends Phaser.Scene {
@@ -25,6 +26,7 @@ export class BattleScene extends Phaser.Scene {
   private readonly returnScene = 'VillageScene';
   private playerAttack = 14;
   private playerDefense = 8;
+  private playerSkills: string[] = [];
 
   constructor() {
     super('BattleScene');
@@ -38,6 +40,7 @@ export class BattleScene extends Phaser.Scene {
       this.playerAttack = data.playerStats.attack;
       this.playerDefense = data.playerStats.defense;
     }
+    this.playerSkills = data.skills ?? [];
 
     this.add.rectangle(width / 2, height / 2, width, height, 0x172033);
     this.add.rectangle(width / 2, 235, width - 84, 340, 0x243b53);
@@ -141,6 +144,13 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (action === 'skill' && !this.playerSkills.includes('taizu_changquan')) {
+      this.logText.setText('你还没有学习太祖长拳。请先在村庄按 L 打开技能面板。');
+      this.busy = false;
+      this.actionHint.setText('按 1-4 选择行动 · Esc 返回村庄');
+      return;
+    }
+
     if (action === 'defend') {
       this.defending = true;
       this.logText.setText('你摆出防御架势，本回合受到的伤害降低。');
@@ -194,6 +204,7 @@ export class BattleScene extends Phaser.Scene {
     this.scene.start(this.returnScene, {
       ...(victory ? { questEvent: 'bandit_defeated' } : {}),
       playerHp: this.playerHp,
+      experience: victory ? 40 : 0,
     });
   }
 

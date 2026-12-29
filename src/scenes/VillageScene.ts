@@ -13,6 +13,7 @@ type DirectionKeys = {
 type VillageSceneData = {
   questEvent?: string;
   playerHp?: number;
+  experience?: number;
 };
 
 export class VillageScene extends Phaser.Scene {
@@ -28,6 +29,8 @@ export class VillageScene extends Phaser.Scene {
   private inventoryKey!: Phaser.Input.Keyboard.Key;
   private equipKey!: Phaser.Input.Keyboard.Key;
   private healKey!: Phaser.Input.Keyboard.Key;
+  private skillKey!: Phaser.Input.Keyboard.Key;
+  private learnSkillKey!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
@@ -37,6 +40,8 @@ export class VillageScene extends Phaser.Scene {
   private questLogText?: Phaser.GameObjects.Text;
   private inventoryPanel?: Phaser.GameObjects.Rectangle;
   private inventoryText?: Phaser.GameObjects.Text;
+  private skillPanel?: Phaser.GameObjects.Rectangle;
+  private skillText?: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
   private dialogueName?: Phaser.GameObjects.Text;
   private dialogueText?: Phaser.GameObjects.Text;
@@ -81,6 +86,8 @@ export class VillageScene extends Phaser.Scene {
     this.inventoryKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.I);
     this.equipKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K);
     this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
+    this.skillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+    this.learnSkillKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
@@ -112,7 +119,7 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
 
-    void this.loadGame(data.questEvent, data.playerHp);
+    void this.loadGame(data.questEvent, data.playerHp, data.experience);
   }
 
   update(): void {
@@ -120,8 +127,20 @@ export class VillageScene extends Phaser.Scene {
       this.toggleInventory();
       return;
     }
+    if (Phaser.Input.Keyboard.JustDown(this.skillKey)) {
+      this.toggleSkillPanel();
+      return;
+    }
     if (Phaser.Input.Keyboard.JustDown(this.questKey)) {
       this.toggleQuestLog();
+      return;
+    }
+    if (this.skillPanel && Phaser.Input.Keyboard.JustDown(this.learnSkillKey)) {
+      if (this.playerState.learnSkill('taizu_changquan')) {
+        this.statusText.setText('状态：已学习太祖长拳');
+        this.renderSkillPanel();
+        void this.saveGame();
+      }
       return;
     }
     if (this.inventoryPanel && Phaser.Input.Keyboard.JustDown(this.equipKey)) {
@@ -140,7 +159,7 @@ export class VillageScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.questPanel || this.inventoryPanel) return;
+    if (this.questPanel || this.inventoryPanel || this.skillPanel) return;
     if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
       void this.saveGame();
       return;
@@ -307,11 +326,14 @@ export class VillageScene extends Phaser.Scene {
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
 
-  private async loadGame(questEvent?: string, playerHp?: number): Promise<void> {
+  private async loadGame(questEvent?: string, playerHp?: number, experience?: number): Promise<void> {
     const data = await SaveManager.load();
     if (data && data.version === 1 && data.scene === 'VillageScene') {
       this.questManager.restore(data.quests as QuestSnapshot | undefined, data.playerProgress);
-      this.playerState.restore(data.playerState);
+      this.playerState.restore(data.playerState ?? {
+        gold: data.playerProgress?.gold ?? 0,
+        reputation: data.playerProgress?.reputation ?? 0,
+      });
       const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
       const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
       const playerBounds = new Phaser.Geom.Circle(x, y, 22);
@@ -323,11 +345,13 @@ export class VillageScene extends Phaser.Scene {
       this.statusText.setText('状态：探索中');
     }
     if (typeof playerHp === 'number') this.playerState.setHp(playerHp);
+    if (typeof experience === 'number') this.applyExperience(experience);
     if (questEvent) {
       const result = this.questManager.applyEvent(questEvent);
       if (result) {
         this.playerState.addGold(result.reward.gold);
         this.playerState.addReputation(result.reward.reputation);
+        this.applyExperience(result.reward.experience);
         if (result.reward.item) this.playerState.addItem(result.reward.item);
         this.updateQuestText();
         this.statusText.setText(`状态：完成「${result.quest.title}」，获得 ${result.reward.gold} 金、声望 +${result.reward.reputation}`);
@@ -341,6 +365,7 @@ export class VillageScene extends Phaser.Scene {
     this.scene.start('BattleScene', {
       returnScene: 'VillageScene',
       playerStats: this.playerState.getCombatStats(),
+      skills: this.playerState.getSnapshot().skills,
     });
   }
 
@@ -416,10 +441,19 @@ export class VillageScene extends Phaser.Scene {
     if (!result) return;
     this.playerState.addGold(result.reward.gold);
     this.playerState.addReputation(result.reward.reputation);
+    this.applyExperience(result.reward.experience);
     if (result.reward.item) this.playerState.addItem(result.reward.item);
     this.updateQuestText();
     this.statusText.setText(`状态：完成「${result.quest.title}」，获得 ${result.reward.gold} 金、声望 +${result.reward.reputation}`);
     void this.saveGame();
+  }
+
+  private applyExperience(amount: number): void {
+    const levels = this.playerState.addExperience(amount);
+    if (levels > 0) {
+      const state = this.playerState.getSnapshot();
+      this.statusText.setText(`状态：获得 ${amount} 经验，升级到 ${state.level} 级，获得 ${levels} 技能点`);
+    }
   }
 
   private toggleQuestLog(): void {
@@ -438,6 +472,7 @@ export class VillageScene extends Phaser.Scene {
       '',
       ...this.questManager.getLogLines(),
       '',
+      `等级：${progress.level}    经验：${progress.experience}/${progress.experienceToNext}`,
       `金钱：${progress.gold}    声望：${progress.reputation}`,
       '',
       '按 Q 关闭任务日志',
@@ -489,6 +524,41 @@ export class VillageScene extends Phaser.Scene {
       ...this.playerState.getInventoryLines(),
       '',
       '按 K 装备精铁剑 · 按 H 使用金疮药 · 按 I 关闭',
+    ].join('\n'));
+  }
+
+  private toggleSkillPanel(): void {
+    if (this.skillPanel) {
+      this.skillPanel.destroy();
+      this.skillText?.destroy();
+      this.skillPanel = undefined;
+      this.skillText = undefined;
+      return;
+    }
+    this.skillPanel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 700, 360, 0x0f172a, 0.97)
+      .setStrokeStyle(2, 0xc084fc);
+    this.skillText = this.add.text(this.scale.width / 2 - 300, this.scale.height / 2 - 145, '', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '20px',
+      color: '#f8fafc',
+      lineSpacing: 12,
+    });
+    this.renderSkillPanel();
+  }
+
+  private renderSkillPanel(): void {
+    if (!this.skillText) return;
+    const state = this.playerState.getSnapshot();
+    this.skillText.setText([
+      '武功与技能',
+      '',
+      `等级：${state.level}`,
+      `经验：${state.experience}/${state.experienceToNext}`,
+      `技能点：${state.skillPoints}`,
+      '',
+      ...this.playerState.getSkillLines(),
+      '',
+      '按 1 学习太祖长拳 · 按 L 关闭',
     ].join('\n'));
   }
 
