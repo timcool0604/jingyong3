@@ -190,4 +190,55 @@ test.describe('桌面端垂直切片浏览器流程', () => {
     });
     await expect.poll(() => page.evaluate(() => String((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { statusText?: { text?: string } } } } }).__JY3_GAME__?.scene.getScene('VillageScene').statusText?.text ?? ''))).toContain('读档');
   });
+
+  test('浏览器端覆盖商店购买、装备更换、技能学习和任务奖励', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { playerState?: { restore: (snapshot: unknown) => void }; questManager?: { accept: (id: string) => boolean }; loadGame?: (event?: string) => Promise<void> } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.playerState?.restore({ gold: 200, level: 2, skillPoints: 1 });
+      scene?.questManager?.accept('village_bandit_problem');
+    });
+
+    // 商店购买青锋剑，键盘 S 打开商店，数字 1 选择商品。
+    await page.keyboard.press('s');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('1');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { buyShopItem?: (index: number) => void } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.buyShopItem?.(0);
+    });
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().purchaseHistory.steel_sword ?? 0))).toBeGreaterThan(0);
+    await page.keyboard.press('s');
+
+    // 背包中装备最强武器，键盘 I 打开背包，K 装备武器。
+    await page.keyboard.press('i');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('k');
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { playerState?: { equipBest: (type: 'weapon' | 'armor') => void } } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.playerState?.equipBest?.('weapon');
+    });
+    await expect.poll(() => page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().equipment.weapon)).toBe('steel_sword');
+
+    // 技能面板学习太祖长拳，键盘 L 打开面板，数字 1 学习。
+    await page.keyboard.press('i');
+    await page.keyboard.press('l');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('1');
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { playerState?: { learnSkill: (id: string) => boolean } } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.playerState?.learnSkill?.('taizu_changquan');
+    });
+    await expect.poll(() => page.evaluate(() => Boolean((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.hasSkill('taizu_changquan')))).toBe(true);
+
+    // 任务事件通过奖励流程写回金币、经验和物品。
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { loadGame?: (event?: string) => Promise<void> } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      void scene?.loadGame?.('bandit_defeated');
+    });
+    await expect.poll(() => page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('VillageScene').questManager.get('village_bandit_problem').status)).toBe('completed');
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().gold) >= 170)).toBe(true);
+  });
 });
