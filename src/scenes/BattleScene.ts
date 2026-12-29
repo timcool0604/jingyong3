@@ -4,6 +4,7 @@ import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
 import { styleButton } from '../systems/UiTheme';
 import { resolveEnemyReward } from '../systems/SceneDataResolver';
+import { ART_COLORS, addPaperPanel, drawBattleBackdrop, drawWuxiaCharacter } from '../systems/ArtStyle';
 
 type BattleAction = 'attack' | 'taizu_changquan' | 'iron_palm' | 'golden_bell' | 'defend' | 'run';
 
@@ -33,8 +34,8 @@ export class BattleScene extends Phaser.Scene {
   private playerStunTurns = 0;
   private enemyStunTurns = 0;
   private readonly inputManager = new InputManager();
-  private playerSprite?: Phaser.GameObjects.Arc;
-  private enemySprite?: Phaser.GameObjects.Arc;
+  private playerSprite?: Phaser.GameObjects.Container;
+  private enemySprite?: Phaser.GameObjects.Container;
   private battleStatusText!: Phaser.GameObjects.Text;
   private playerHpBar!: Phaser.GameObjects.Rectangle;
   private enemyHpBar!: Phaser.GameObjects.Rectangle;
@@ -76,25 +77,24 @@ export class BattleScene extends Phaser.Scene {
     }
     this.playerSkills = data.skills ?? [];
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x172033);
-    this.add.rectangle(width / 2, 235, width - 84, 340, 0x243b53);
-    this.add.rectangle(width / 2, 520, width - 84, 220, 0x111827);
+    drawBattleBackdrop(this, width, height);
+    addPaperPanel(this, width / 2, 520, width - 84, 220, 0.96);
     this.add.text(42, 26, '战斗 · 青石村外', {
-      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '32px', color: '#f8fafc', fontStyle: 'bold',
+      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '32px', color: '#e6d5b8', fontStyle: 'bold',
     });
     this.add.text(width - 42, 38, `攻击 ${this.playerAttack} · 防御 ${this.playerDefense}`, {
-      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '17px', color: '#93c5fd',
+      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '17px', color: '#d6e1e2',
     }).setOrigin(1, 0.5);
 
-    this.createFighter(width * 0.26, 245, '少侠', 0xf59e0b, 'player');
+    this.createFighter(width * 0.26, 245, '少侠', ART_COLORS.warmGold, 'player');
     const enemyName = enemyData?.name ?? (this.enemyType === 'forest_wolf' ? '青狼' : this.enemyType === 'ferry_pirate' ? '水匪' : '山贼');
     const enemyColor = enemyData?.color ?? (this.enemyType === 'forest_wolf' ? 0x166534 : this.enemyType === 'ferry_pirate' ? 0x7c2d12 : 0xdc2626);
     this.createFighter(width * 0.74, 245, enemyName, enemyColor, 'enemy');
     this.logText = this.add.text(68, 490, '山贼拦住了去路。请选择行动。', {
-      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#e2e8f0', wordWrap: { width: width - 136 },
+      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#d6e1e2', wordWrap: { width: width - 136 },
     });
     this.battleStatusText = this.add.text(68, 535, '', {
-      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#fcd34d',
+      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#d9a441',
     });
 
     this.createActionButton(110, 610, '1 普攻', 'attack');
@@ -104,7 +104,7 @@ export class BattleScene extends Phaser.Scene {
     this.createActionButton(950, 610, '5 防御', 'defend');
     this.createActionButton(1160, 610, '6 撤退', 'run');
     this.actionHint = this.add.text(width / 2, height - 34, '按 1-6 选择行动 · Esc 返回村庄', {
-      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#cbd5e1',
+      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#d6e1e2',
     }).setOrigin(0.5);
     this.updateBattleStatus();
 
@@ -123,18 +123,20 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private createFighter(x: number, y: number, name: string, color: number, side: 'player' | 'enemy'): void {
-    const sprite = this.add.circle(x, y, 58, color, 0.95);
-    this.add.circle(x, y - 12, 27, 0xfff7ed, 0.75);
-    this.add.text(x, y + 80, name, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '24px', color: '#f8fafc', fontStyle: 'bold' }).setOrigin(0.5);
+    const characterStyle = side === 'player' ? 'hero' : this.enemyType === 'forest_wolf' ? 'wolf' : 'bandit';
+    const sprite = drawWuxiaCharacter(this, x, y + 22, characterStyle);
+    sprite.setScale(1.75);
+    this.add.circle(x, y + 16, 72, color, 0).setStrokeStyle(2, color, 0.75);
+    this.add.text(x, y + 112, name, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '24px', color: '#e6d5b8', fontStyle: 'bold' }).setOrigin(0.5);
     const barY = y + 118;
-    this.add.rectangle(x, barY, 260, 22, 0x0f172a).setStrokeStyle(1, 0x64748b);
-    const bar = this.add.rectangle(x - 130, barY, 260, 22, side === 'player' ? 0x22c55e : 0xef4444).setOrigin(0, 0.5);
-    const hpText = this.add.text(x, barY + 28, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#e2e8f0' }).setOrigin(0.5, 0);
+    this.add.rectangle(x, barY, 260, 22, ART_COLORS.inkBlue).setStrokeStyle(1, ART_COLORS.stoneGray);
+    const bar = this.add.rectangle(x - 130, barY, 260, 22, side === 'player' ? ART_COLORS.bambooGreen : ART_COLORS.cinnabar).setOrigin(0, 0.5);
+    const hpText = this.add.text(x, barY + 28, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#d6e1e2' }).setOrigin(0.5, 0);
     if (side === 'player') {
       this.playerSprite = sprite;
       this.playerHpBar = bar;
       this.playerHpText = hpText;
-      this.playerMpText = this.add.text(x, barY + 50, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#93c5fd' }).setOrigin(0.5, 0);
+      this.playerMpText = this.add.text(x, barY + 50, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#d6e1e2' }).setOrigin(0.5, 0);
       this.updatePlayerBars();
     } else {
       this.enemySprite = sprite;
@@ -294,12 +296,11 @@ export class BattleScene extends Phaser.Scene {
     this.updateBattleStatus();
   }
 
-  private playImpact(target: Phaser.GameObjects.Arc | undefined, color: number): void {
+  private playImpact(target: Phaser.GameObjects.Container | undefined, color: number): void {
     if (!target) return;
-    const original = target.fillColor;
-    target.setFillStyle(color);
-    this.tweens.add({ targets: target, scale: 1.25, alpha: 0.65, duration: 120, yoyo: true,
-      onComplete: () => target.setFillStyle(original) });
+    const flash = this.add.circle(target.x, target.y, 62, color, 0.72).setDepth(10);
+    this.tweens.add({ targets: [target, flash], scale: 1.25, alpha: 0.25, duration: 120, yoyo: true,
+      onComplete: () => flash.destroy() });
   }
 
   private updateBattleStatus(): void {
@@ -337,13 +338,13 @@ export class BattleScene extends Phaser.Scene {
   private finishBattle(message: string, victory: boolean): void {
     this.resultOpen = true;
     this.busy = true;
-    this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 620, 260, 0x0f172a, 0.97).setStrokeStyle(2, victory ? 0xfbbf24 : 0x94a3b8);
-    this.add.text(this.scale.width / 2, this.scale.height / 2 - 86, message, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '36px', color: victory ? '#fbbf24' : '#e2e8f0', fontStyle: 'bold' }).setOrigin(0.5);
+    addPaperPanel(this, this.scale.width / 2, this.scale.height / 2, 620, 260, 0.98).setStrokeStyle(2, victory ? ART_COLORS.warmGold : ART_COLORS.mistWhite);
+    this.add.text(this.scale.width / 2, this.scale.height / 2 - 86, message, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '36px', color: victory ? '#d9a441' : '#d6e1e2', fontStyle: 'bold' }).setOrigin(0.5);
     const details = victory
       ? `战斗经验 +${resolveEnemyReward(this.registry.get('enemies'), this.enemyType).experience}\n任务事件将按敌人数据结算\n奖励将在返回村庄时写入存档`
       : '角色已经死亡\n本场战斗奖励不会发放\n返回村庄后生命值恢复至 1';
-    this.add.text(this.scale.width / 2, this.scale.height / 2 - 5, details, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#cbd5e1', align: 'center' }).setOrigin(0.5);
-    this.add.text(this.scale.width / 2, this.scale.height / 2 + 94, victory ? '按 Enter 返回村庄' : '按 R 重试 · 按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#fcd34d' }).setOrigin(0.5);
+    this.add.text(this.scale.width / 2, this.scale.height / 2 - 5, details, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#d6e1e2', align: 'center' }).setOrigin(0.5);
+    this.add.text(this.scale.width / 2, this.scale.height / 2 + 94, victory ? '按 Enter 返回村庄' : '按 R 重试 · 按 Enter 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '19px', color: '#d9a441' }).setOrigin(0.5);
     this.inputManager.createKey(this, 'confirm').once('down', () => this.returnToVillage(victory));
     if (!victory) this.inputManager.createKey(this, 'retry').once('down', () => {
       this.registry.set('battleRetried', true);

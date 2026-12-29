@@ -7,6 +7,7 @@ import { WorldManager, type AreaId, type WorldSnapshot } from '../systems/WorldM
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
 import { resolveNpcDialogue } from '../systems/SceneDataResolver';
+import { ART_COLORS, addGoldMarker, drawVillageBackdrop, drawWuxiaCharacter } from '../systems/ArtStyle';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -27,6 +28,7 @@ type VillageSceneData = {
 
 export class VillageScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Arc;
+  private playerVisual?: Phaser.GameObjects.Container;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: DirectionKeys;
   private interactKey!: Phaser.Input.Keyboard.Key;
@@ -269,15 +271,11 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private drawVillage(width: number, height: number, centerX: number, centerY: number): void {
-    this.add.rectangle(centerX, centerY, width, height, 0x5b8c4a);
-    this.add.rectangle(centerX, centerY + 74, width - 80, height - 180, 0x79a95a);
-    this.add.rectangle(centerX, centerY + 92, width - 120, 112, 0xc7a66a);
-    this.add.rectangle(centerX - 235, centerY + 15, 130, height - 220, 0xc7a66a);
-    this.add.rectangle(centerX + 225, centerY + 15, 130, height - 220, 0xc7a66a);
+    drawVillageBackdrop(this, width, height, centerX, centerY);
 
-    this.createHouse(centerX - 360, centerY - 145, '铁匠铺', 0x8b5e3c);
-    this.createHouse(centerX + 225, centerY - 145, '客栈', 0x704214);
-    this.createHouse(centerX - 65, centerY - 168, '村长家', 0x9a6b42);
+    this.createHouse(centerX - 360, centerY - 145, '铁匠铺', ART_COLORS.woodBrown);
+    this.createHouse(centerX + 225, centerY - 145, '客栈', ART_COLORS.darkWood);
+    this.createHouse(centerX - 65, centerY - 168, '村长家', 0x8b674f);
 
     this.createTree(110, 170);
     this.createTree(1130, 160);
@@ -296,72 +294,80 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private createHouse(x: number, y: number, label: string, color: number): void {
-    this.add.rectangle(x, y, 190, 130, color);
-    this.add.triangle(x, y - 82, x - 112, y - 35, x, y - 112, x + 112, y - 35, 0x4a2c1a);
-    this.add.rectangle(x, y + 15, 34, 58, 0x2f1b0c);
+    this.add.rectangle(x, y, 190, 130, color).setStrokeStyle(3, ART_COLORS.darkWood, 0.9);
+    this.add.triangle(x, y - 82, x - 112, y - 35, x, y - 112, x + 112, y - 35, ART_COLORS.darkWood);
+    this.add.rectangle(x, y + 15, 34, 58, ART_COLORS.inkBlue).setStrokeStyle(2, ART_COLORS.warmGold, 0.7);
+    this.add.rectangle(x - 62, y + 4, 28, 25, ART_COLORS.ricePaper, 0.65).setStrokeStyle(2, ART_COLORS.darkWood);
+    this.add.rectangle(x + 62, y + 4, 28, 25, ART_COLORS.ricePaper, 0.65).setStrokeStyle(2, ART_COLORS.darkWood);
     this.add.text(x, y - 10, label, {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '18px',
-      color: '#fff7ed',
-      backgroundColor: '#00000044',
+      color: '#e6d5b8',
+      backgroundColor: '#132238cc',
       padding: { x: 8, y: 4 },
     }).setOrigin(0.5);
   }
 
   private createTree(x: number, y: number): void {
-    this.add.rectangle(x, y + 34, 18, 54, 0x6b4226);
-    this.add.circle(x, y, 42, 0x285c38);
-    this.add.circle(x - 28, y + 16, 30, 0x347a45);
-    this.add.circle(x + 28, y + 16, 30, 0x347a45);
+    this.add.rectangle(x, y + 34, 16, 62, ART_COLORS.darkWood);
+    this.add.rectangle(x - 17, y + 23, 8, 46, ART_COLORS.woodBrown).setAngle(-12);
+    this.add.rectangle(x + 18, y + 19, 8, 50, ART_COLORS.woodBrown).setAngle(14);
+    this.add.circle(x, y - 14, 38, ART_COLORS.pineGreen);
+    this.add.circle(x - 28, y + 10, 27, ART_COLORS.bambooGreen);
+    this.add.circle(x + 28, y + 10, 27, ART_COLORS.bambooGreen);
+    this.add.circle(x - 8, y - 30, 17, ART_COLORS.mistWhite, 0.18);
   }
 
   private createPlayer(x: number, y: number): void {
-    this.player = this.add.circle(x, y, 22, 0xf59e0b);
-    this.add.circle(x, y - 4, 11, 0xfef3c7).setAlpha(0.8);
+    this.player = this.add.circle(x, y, 22, ART_COLORS.warmGold, 0);
+    this.playerVisual = drawWuxiaCharacter(this, x, y, 'hero');
     this.add.text(x, y + 34, '少侠', {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '15px',
-      color: '#fff7ed',
-      backgroundColor: '#7c2d12aa',
+      color: '#e6d5b8',
+      backgroundColor: '#132238cc',
       padding: { x: 5, y: 2 },
     }).setOrigin(0.5);
+    addGoldMarker(this, x + 30, y - 45, '✦');
   }
 
   private createNpc(): void {
-    this.add.circle(this.npc.x, this.npc.y, 24, 0x2563eb);
-    this.add.circle(this.npc.x, this.npc.y - 5, 12, 0xbfdbfe).setAlpha(0.85);
+    drawWuxiaCharacter(this, this.npc.x, this.npc.y, 'elder');
     this.add.text(this.npc.x, this.npc.y + 38, this.npc.name, {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '15px',
-      color: '#eff6ff',
-      backgroundColor: '#1e3a8aaa',
+      color: '#e6d5b8',
+      backgroundColor: '#132238cc',
       padding: { x: 5, y: 2 },
     }).setOrigin(0.5);
+    addGoldMarker(this, this.npc.x + 31, this.npc.y - 45, '?');
   }
 
   private createBandit(): void {
-    this.add.circle(this.bandit.x, this.bandit.y, 25, 0xdc2626);
-    this.add.circle(this.bandit.x, this.bandit.y - 5, 12, 0xfecaca).setAlpha(0.85);
+    drawWuxiaCharacter(this, this.bandit.x, this.bandit.y, 'bandit');
     this.add.text(this.bandit.x, this.bandit.y + 39, this.bandit.name, {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '15px',
-      color: '#fff1f2',
-      backgroundColor: '#7f1d1daa',
+      color: '#e6d5b8',
+      backgroundColor: '#132238cc',
       padding: { x: 5, y: 2 },
     }).setOrigin(0.5);
+    addGoldMarker(this, this.bandit.x + 31, this.bandit.y - 45, '!');
   }
 
   private createFerry(): void {
-    this.add.rectangle(this.ferry.x, this.ferry.y + 20, 70, 28, 0x92400e);
-    this.add.circle(this.ferry.x, this.ferry.y - 8, 23, 0x0891b2);
-    this.add.circle(this.ferry.x, this.ferry.y - 13, 11, 0xcffafe).setAlpha(0.85);
+    this.add.ellipse(this.ferry.x, this.ferry.y + 27, 100, 18, ART_COLORS.shadow, 0.3);
+    this.add.rectangle(this.ferry.x, this.ferry.y + 20, 72, 28, ART_COLORS.woodBrown).setStrokeStyle(2, ART_COLORS.darkWood);
+    this.add.triangle(this.ferry.x - 22, this.ferry.y + 5, this.ferry.x - 4, this.ferry.y - 31, this.ferry.x + 14, this.ferry.y + 5, ART_COLORS.ricePaper, 0.8);
+    drawWuxiaCharacter(this, this.ferry.x, this.ferry.y - 15, 'ferry');
     this.add.text(this.ferry.x, this.ferry.y + 44, this.ferry.name, {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '15px',
-      color: '#ecfeff',
-      backgroundColor: '#164e63aa',
+      color: '#e6d5b8',
+      backgroundColor: '#132238cc',
       padding: { x: 5, y: 2 },
     }).setOrigin(0.5);
+    addGoldMarker(this, this.ferry.x + 31, this.ferry.y - 60, '↗');
   }
   private movePlayer(): void {
     let x = 0;
@@ -379,6 +385,7 @@ export class VillageScene extends Phaser.Scene {
     if (this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(playerBounds, obstacle))) return;
 
     this.player.setPosition(nextX, nextY);
+    this.playerVisual?.setPosition(nextX, nextY);
     this.statusText.setText(`状态：探索中  X ${Math.round(nextX)}  Y ${Math.round(nextY)}`);
   }
 
@@ -387,7 +394,10 @@ export class VillageScene extends Phaser.Scene {
     const nextX = Phaser.Math.Clamp(this.player.x + (dx / length) * 22, 56, this.scale.width - 56);
     const nextY = Phaser.Math.Clamp(this.player.y + (dy / length) * 22, 116, this.scale.height - 88);
     const body = new Phaser.Geom.Circle(nextX, nextY, 22);
-    if (!this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(body, obstacle))) this.player.setPosition(nextX, nextY);
+    if (!this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(body, obstacle))) {
+      this.player.setPosition(nextX, nextY);
+      this.playerVisual?.setPosition(nextX, nextY);
+    }
   }
 
   private createTouchControls(): void {
@@ -433,6 +443,7 @@ export class VillageScene extends Phaser.Scene {
       const playerBounds = new Phaser.Geom.Circle(x, y, 22);
       if (!this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(playerBounds, obstacle))) {
         this.player.setPosition(x, y);
+        this.playerVisual?.setPosition(x, y);
       }
       this.statusText.setText(`状态：已读档 ${new Date(data.savedAt).toLocaleTimeString()}`);
     } else if (!questEvent) {

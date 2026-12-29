@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { styleButton } from '../systems/UiTheme';
+import { ART_COLORS } from '../systems/ArtStyle';
 
 export class MenuScene extends Phaser.Scene {
   private readonly inputManager = new InputManager();
@@ -12,29 +13,37 @@ export class MenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const centerX = width / 2;
 
-    this.add.rectangle(centerX, height / 2, width, height, 0x0b1020);
-    this.add.circle(centerX, height / 2 - 72, 130, 0x1e3a5f, 0.45);
-    this.add.circle(centerX, height / 2 - 72, 90, 0x2563eb, 0.18);
+    this.add.rectangle(centerX, height / 2, width, height, ART_COLORS.inkBlue);
+    const landscape = this.add.graphics();
+    landscape.fillStyle(ART_COLORS.pineGreen, 0.85);
+    landscape.fillTriangle(0, height, 260, height / 2 - 20, 560, height);
+    landscape.fillTriangle(480, height, 790, height / 2 - 70, 1110, height);
+    landscape.fillTriangle(940, height, 1140, height / 2 - 10, width, height);
+    landscape.fillStyle(ART_COLORS.ferryBlue, 0.32);
+    landscape.fillEllipse(centerX, height / 2 - 72, 680, 180);
+    landscape.lineStyle(2, ART_COLORS.warmGold, 0.5);
+    landscape.lineBetween(centerX - 220, height / 2 - 68, centerX + 230, height / 2 - 68);
 
     this.add.text(centerX, height / 2 - 165, '金庸群侠传3', {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '56px',
-      color: '#f8fafc',
+      color: '#e6d5b8',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
     this.add.text(centerX, height / 2 - 102, '浏览器重制版 · 垂直切片', {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '22px',
-      color: '#93c5fd',
+      color: '#d6e1e2',
     }).setOrigin(0.5);
 
-    const button = this.add.rectangle(centerX, height / 2 + 88, 260, 64, 0xd97706, 1)
+    const button = this.add.rectangle(centerX, height / 2 + 88, 260, 64, ART_COLORS.stoneGray, 1)
+      .setStrokeStyle(2, ART_COLORS.warmGold)
       .setInteractive({ useHandCursor: true });
     const buttonText = this.add.text(centerX, height / 2 + 88, '进入村庄', {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '26px',
-      color: '#fff7ed',
+      color: '#e6d5b8',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 

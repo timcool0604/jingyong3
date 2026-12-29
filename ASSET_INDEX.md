@@ -42,6 +42,15 @@
 |---|---|---|---|---|
 | 待补充 | 待补充 | 待补充 | 待补充 | 待补充 |
 
+## 程序化美术样板
+
+| ID | 文件 | 用途 | 尺寸 | 状态 | 来源 |
+|---|---|---|---|---|---|
+| art-style-palette | `src/systems/ArtStyle.ts` | 现代武侠色板、宣纸面板、交互标记和角色剪影 | 1280×720 逻辑坐标 | 自制 | 项目内 Phaser Graphics，无外部授权依赖 |
+| village-style-sample | `src/scenes/VillageScene.ts` | 青石村背景、木屋、竹林和探索角色样板 | 64×64 图块规则的程序化组合 | 自制 | 项目内 Phaser Graphics，无外部授权依赖 |
+| battle-style-sample | `src/scenes/BattleScene.ts` | 战斗远景、角色立绘、生命条和结算面板样板 | 160×220 角色比例 | 自制 | 项目内 Phaser Graphics，无外部授权依赖 |
+| menu-style-sample | `src/scenes/MenuScene.ts` | 墨蓝山水标题页和暖金按钮样板 | 1280×720 逻辑坐标 | 自制 | 项目内 Phaser Graphics，无外部授权依赖 |
+
 ## 资源命名约定
 
 - 小写英文、数字和下划线
