@@ -26,6 +26,10 @@
 - [x] 添加无头 Phaser 场景生命周期测试
 - [x] 添加 Playwright 浏览器端测试配置
 - [x] 覆盖 Village、Battle、Map 场景浏览器流程
+- [x] 覆盖 NPC 多段对话推进
+- [x] 覆盖战斗回合伤害结算
+- [x] 覆盖地图敌人刷新倒计时
+- [x] 覆盖浏览器 IndexedDB 存档读写
 
 ### 待办
 

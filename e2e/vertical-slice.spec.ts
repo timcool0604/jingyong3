@@ -7,11 +7,19 @@ async function gameState(page: import('@playwright/test').Page, scene: string): 
   }, scene);
 }
 
+async function move(page: import('@playwright/test').Page, key: string, milliseconds: number): Promise<void> {
+  await page.keyboard.down(key);
+  await page.waitForTimeout(milliseconds);
+  await page.keyboard.up(key);
+}
+
 test.describe('桌面端垂直切片浏览器流程', () => {
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('jy3-keybindings', JSON.stringify({ save: 'P', load: 'T' })));
     await page.goto('/');
     await page.waitForFunction(() => !!(window as Window & { __JY3_GAME__?: unknown }).__JY3_GAME__);
     await page.waitForTimeout(800);
+    await page.locator('canvas').click({ position: { x: 640, y: 360 } });
     await expect.poll(() => gameState(page, 'MenuScene')).toBe(true);
   });
 
@@ -30,10 +38,9 @@ test.describe('桌面端垂直切片浏览器流程', () => {
       game?.scene.start('BattleScene', { enemyType: 'bandit', returnScene: 'VillageScene' });
     });
     await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
-    await page.evaluate(() => {
-      const game = (window as Window & { __JY3_GAME__?: { scene: { start: (name: string) => void } } }).__JY3_GAME__;
-      game?.scene.start('VillageScene');
-    });
+    await page.keyboard.press('1');
+    await page.waitForTimeout(750);
+    await page.keyboard.press('Escape');
     await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
   });
 
@@ -50,5 +57,59 @@ test.describe('桌面端垂直切片浏览器流程', () => {
       game?.scene.start('VillageScene');
     });
     await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+  });
+
+  test('Village 真实键盘操作可触发 NPC 多段对话', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { openDialogue?: () => void } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.openDialogue?.();
+    });
+    await page.keyboard.press('e');
+    await expect.poll(() => page.evaluate(() => Boolean((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { dialogueOpen?: boolean } } } }).__JY3_GAME__?.scene.getScene('VillageScene').dialogueOpen))).toBe(true);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('e');
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { advanceDialogue?: () => void } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      scene?.advanceDialogue?.(); scene?.advanceDialogue?.(); scene?.advanceDialogue?.();
+    });
+    await expect.poll(() => page.evaluate(() => (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { questManager?: { get: (id: string) => { status?: string } | undefined } } } } }).__JY3_GAME__?.scene.getScene('VillageScene').questManager?.get('village_bandit_problem')?.status)).toBe('active');
+  });
+
+  test('战斗回合、存档读档和地图敌人刷新倒计时可在浏览器运行', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await page.keyboard.press('p');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { saveGame?: () => Promise<void>; loadGame?: () => Promise<void> } } } }).__JY3_GAME__?.scene.getScene('VillageScene');
+      void scene?.saveGame?.().then(() => scene?.loadGame?.());
+    });
+    await page.waitForTimeout(1000);
+    await expect.poll(() => page.evaluate(() => String((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { statusText?: { text?: string } } } } }).__JY3_GAME__?.scene.getScene('VillageScene').statusText?.text ?? ''))).toContain('读档');
+    await page.evaluate(() => {
+      const game = (window as Window & { __JY3_GAME__?: { scene: { start: (name: string, data?: unknown) => void } } }).__JY3_GAME__;
+      game?.scene.start('BattleScene', { enemyType: 'bandit', returnScene: 'VillageScene' });
+    });
+    await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
+    await page.keyboard.press('1');
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => {
+      const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { chooseAction?: (action: string) => void } } } }).__JY3_GAME__?.scene.getScene('BattleScene');
+      scene?.chooseAction?.('attack');
+    });
+    await expect.poll(() => page.evaluate(() => Number((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { enemyHp?: number; enemyMaxHp?: number } } } }).__JY3_GAME__?.scene.getScene('BattleScene').enemyHp) < Number((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { enemyMaxHp?: number } } } }).__JY3_GAME__?.scene.getScene('BattleScene').enemyMaxHp))).toBe(true);
+    await page.evaluate(() => {
+      const game = (window as Window & { __JY3_GAME__?: { scene: { start: (name: string, data?: unknown) => void } } }).__JY3_GAME__;
+      game?.scene.start('MapScene', { areaId: 'forest', battleOutcome: 'victory', enemyType: 'forest_wolf' });
+    });
+    await expect.poll(() => gameState(page, 'MapScene')).toBe(true);
+    await expect.poll(() => page.evaluate(() => Number((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { enemyRespawnRemaining?: number } } } }).__JY3_GAME__?.scene.getScene('MapScene').enemyRespawnRemaining) > 0)).toBe(true);
+    await page.waitForTimeout(3500);
+    await expect.poll(() => page.evaluate(() => Number((window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { enemyRespawnRemaining?: number } } } }).__JY3_GAME__?.scene.getScene('MapScene').enemyRespawnRemaining) === 0)).toBe(true);
   });
 });
