@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SaveManager, type SaveData } from '../save/SaveManager';
 import { QUEST_IDS, QuestManager, type QuestSnapshot } from '../systems/QuestManager';
+import { PlayerStateManager } from '../systems/PlayerState';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -11,6 +12,7 @@ type DirectionKeys = {
 
 type VillageSceneData = {
   questEvent?: string;
+  playerHp?: number;
 };
 
 export class VillageScene extends Phaser.Scene {
@@ -23,12 +25,18 @@ export class VillageScene extends Phaser.Scene {
   private saveKey!: Phaser.Input.Keyboard.Key;
   private loadKey!: Phaser.Input.Keyboard.Key;
   private questKey!: Phaser.Input.Keyboard.Key;
+  private inventoryKey!: Phaser.Input.Keyboard.Key;
+  private equipKey!: Phaser.Input.Keyboard.Key;
+  private healKey!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
   private readonly questManager = new QuestManager();
+  private readonly playerState = new PlayerStateManager();
   private questPanel?: Phaser.GameObjects.Rectangle;
   private questLogText?: Phaser.GameObjects.Text;
+  private inventoryPanel?: Phaser.GameObjects.Rectangle;
+  private inventoryText?: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
   private dialogueName?: Phaser.GameObjects.Text;
   private dialogueText?: Phaser.GameObjects.Text;
@@ -70,6 +78,9 @@ export class VillageScene extends Phaser.Scene {
     this.saveKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F5);
     this.loadKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F9);
     this.questKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
+    this.inventoryKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.I);
+    this.equipKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+    this.healKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H);
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
@@ -101,15 +112,35 @@ export class VillageScene extends Phaser.Scene {
       padding: { x: 10, y: 7 },
     }).setOrigin(1, 0);
 
-    void this.loadGame(data.questEvent);
+    void this.loadGame(data.questEvent, data.playerHp);
   }
 
   update(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.inventoryKey)) {
+      this.toggleInventory();
+      return;
+    }
     if (Phaser.Input.Keyboard.JustDown(this.questKey)) {
       this.toggleQuestLog();
       return;
     }
-    if (this.questPanel) return;
+    if (this.inventoryPanel && Phaser.Input.Keyboard.JustDown(this.equipKey)) {
+      if (this.playerState.equip('iron_sword')) {
+        this.statusText.setText('状态：已装备精铁剑，攻击力提升');
+        this.renderInventoryPanel();
+      }
+      return;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.healKey)) {
+      if (this.playerState.useHealingHerb()) {
+        this.statusText.setText('状态：使用金疮药，生命恢复');
+        void this.saveGame();
+      } else {
+        this.statusText.setText('状态：当前无法使用金疮药');
+      }
+      return;
+    }
+    if (this.questPanel || this.inventoryPanel) return;
     if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
       void this.saveGame();
       return;
@@ -270,15 +301,17 @@ export class VillageScene extends Phaser.Scene {
       player: { x: this.player.x, y: this.player.y },
       quests: this.questManager.snapshot(),
       playerProgress: this.questManager.getProgress(),
+      playerState: this.playerState.getSnapshot(),
     };
     await SaveManager.save(data);
     this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
   }
 
-  private async loadGame(questEvent?: string): Promise<void> {
+  private async loadGame(questEvent?: string, playerHp?: number): Promise<void> {
     const data = await SaveManager.load();
     if (data && data.version === 1 && data.scene === 'VillageScene') {
       this.questManager.restore(data.quests as QuestSnapshot | undefined, data.playerProgress);
+      this.playerState.restore(data.playerState);
       const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
       const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
       const playerBounds = new Phaser.Geom.Circle(x, y, 22);
@@ -289,9 +322,13 @@ export class VillageScene extends Phaser.Scene {
     } else if (!questEvent) {
       this.statusText.setText('状态：探索中');
     }
+    if (typeof playerHp === 'number') this.playerState.setHp(playerHp);
     if (questEvent) {
       const result = this.questManager.applyEvent(questEvent);
       if (result) {
+        this.playerState.addGold(result.reward.gold);
+        this.playerState.addReputation(result.reward.reputation);
+        if (result.reward.item) this.playerState.addItem(result.reward.item);
         this.updateQuestText();
         this.statusText.setText(`状态：完成「${result.quest.title}」，获得 ${result.reward.gold} 金、声望 +${result.reward.reputation}`);
         await this.saveGame();
@@ -301,7 +338,10 @@ export class VillageScene extends Phaser.Scene {
     }
   }
   private startBattle(): void {
-    this.scene.start('BattleScene', { returnScene: 'VillageScene' });
+    this.scene.start('BattleScene', {
+      returnScene: 'VillageScene',
+      playerStats: this.playerState.getCombatStats(),
+    });
   }
 
   private openDialogue(): void {
@@ -374,6 +414,9 @@ export class VillageScene extends Phaser.Scene {
   private completeFerryQuest(): void {
     const result = this.questManager.applyEvent('letter_delivered');
     if (!result) return;
+    this.playerState.addGold(result.reward.gold);
+    this.playerState.addReputation(result.reward.reputation);
+    if (result.reward.item) this.playerState.addItem(result.reward.item);
     this.updateQuestText();
     this.statusText.setText(`状态：完成「${result.quest.title}」，获得 ${result.reward.gold} 金、声望 +${result.reward.reputation}`);
     void this.saveGame();
@@ -387,7 +430,7 @@ export class VillageScene extends Phaser.Scene {
       this.questLogText = undefined;
       return;
     }
-    const progress = this.questManager.getProgress();
+    const progress = this.playerState.getSnapshot();
     this.questPanel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 700, 420, 0x0f172a, 0.97)
       .setStrokeStyle(2, 0xfbbf24);
     this.questLogText = this.add.text(this.scale.width / 2 - 300, this.scale.height / 2 - 170, [
@@ -404,6 +447,49 @@ export class VillageScene extends Phaser.Scene {
       color: '#f8fafc',
       lineSpacing: 12,
     });
+  }
+
+  private toggleInventory(): void {
+    if (this.inventoryPanel) {
+      this.inventoryPanel.destroy();
+      this.inventoryText?.destroy();
+      this.inventoryPanel = undefined;
+      this.inventoryText = undefined;
+      return;
+    }
+    this.inventoryPanel = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 700, 460, 0x0f172a, 0.97)
+      .setStrokeStyle(2, 0x60a5fa);
+    this.inventoryText = this.add.text(this.scale.width / 2 - 300, this.scale.height / 2 - 190, '', {
+      fontFamily: 'Microsoft YaHei, sans-serif',
+      fontSize: '20px',
+      color: '#f8fafc',
+      lineSpacing: 12,
+    });
+    this.renderInventoryPanel();
+  }
+
+  private renderInventoryPanel(): void {
+    if (!this.inventoryText) return;
+    const base = this.playerState.getStats();
+    const combat = this.playerState.getCombatStats();
+    const progress = this.playerState.getSnapshot();
+    this.inventoryText.setText([
+      '角色与背包',
+      '',
+      `生命：${base.hp}/${base.maxHp}`,
+      `攻击：${combat.attack}（基础 ${base.attack}）`,
+      `防御：${combat.defense}（基础 ${base.defense}）`,
+      `金币：${progress.gold}    声望：${progress.reputation}`,
+      '',
+      '装备',
+      `武器：${progress.equipment.weapon ?? '无'}`,
+      `护甲：${progress.equipment.armor ?? '无'}`,
+      '',
+      '背包',
+      ...this.playerState.getInventoryLines(),
+      '',
+      '按 K 装备精铁剑 · 按 H 使用金疮药 · 按 I 关闭',
+    ].join('\n'));
   }
 
   private closeDialogue(): void {

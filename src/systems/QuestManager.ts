@@ -3,6 +3,13 @@ export type QuestStatus = 'available' | 'active' | 'completed';
 export interface QuestReward {
   gold: number;
   reputation: number;
+  item?: {
+    id: string;
+    name: string;
+    quantity: number;
+    type: 'weapon' | 'armor' | 'consumable';
+    heal?: number;
+  };
 }
 
 export interface QuestState {
@@ -44,7 +51,7 @@ export const QUEST_DEFINITIONS: QuestDefinition[] = [
     title: '驱逐山贼',
     description: '击败骚扰青石村的山贼。',
     triggerEvent: 'bandit_defeated',
-    reward: { gold: 50, reputation: 1 },
+    reward: { gold: 50, reputation: 1, item: { id: 'healing_herb', name: '金疮药', quantity: 1, type: 'consumable', heal: 25 } },
   },
   {
     id: QUEST_IDS.ferryLetter,

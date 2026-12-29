@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import type { PlayerStats } from '../systems/PlayerState';
 
 type BattleAction = 'attack' | 'skill' | 'defend' | 'run';
 
 type BattleData = {
   returnScene?: string;
+  playerStats?: PlayerStats;
 };
 
 export class BattleScene extends Phaser.Scene {
@@ -21,6 +23,8 @@ export class BattleScene extends Phaser.Scene {
   private defending = false;
   private resultOpen = false;
   private readonly returnScene = 'VillageScene';
+  private playerAttack = 14;
+  private playerDefense = 8;
 
   constructor() {
     super('BattleScene');
@@ -28,7 +32,12 @@ export class BattleScene extends Phaser.Scene {
 
   create(data: BattleData = {}): void {
     const { width, height } = this.scale;
-    void data;
+    if (data.playerStats) {
+      this.playerHp = data.playerStats.hp;
+      this.playerMaxHp = data.playerStats.maxHp;
+      this.playerAttack = data.playerStats.attack;
+      this.playerDefense = data.playerStats.defense;
+    }
 
     this.add.rectangle(width / 2, height / 2, width, height, 0x172033);
     this.add.rectangle(width / 2, 235, width - 84, 340, 0x243b53);
@@ -40,7 +49,7 @@ export class BattleScene extends Phaser.Scene {
       color: '#f8fafc',
       fontStyle: 'bold',
     });
-    this.add.text(width - 42, 38, '回合制战斗原型', {
+    this.add.text(width - 42, 38, `攻击 ${this.playerAttack} · 防御 ${this.playerDefense}`, {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '17px',
       color: '#93c5fd',
@@ -72,7 +81,7 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE).on('down', () => this.chooseAction('defend'));
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.FOUR).on('down', () => this.chooseAction('run'));
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC).on('down', () => {
-      if (!this.resultOpen) this.scene.start(this.returnScene);
+      if (!this.resultOpen) this.scene.start(this.returnScene, { playerHp: this.playerHp });
     });
   }
 
@@ -136,7 +145,9 @@ export class BattleScene extends Phaser.Scene {
       this.defending = true;
       this.logText.setText('你摆出防御架势，本回合受到的伤害降低。');
     } else {
-      const damage = action === 'skill' ? Phaser.Math.Between(18, 26) : Phaser.Math.Between(10, 17);
+      const damage = action === 'skill'
+        ? this.playerAttack + Phaser.Math.Between(6, 12)
+        : this.playerAttack + Phaser.Math.Between(0, 5);
       this.enemyHp = Math.max(0, this.enemyHp - damage);
       this.updateEnemyHp();
       this.logText.setText(action === 'skill' ? `太祖长拳命中山贼，造成 ${damage} 点伤害。` : `普通攻击命中山贼，造成 ${damage} 点伤害。`);
@@ -151,7 +162,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private enemyTurn(): void {
-    const baseDamage = Phaser.Math.Between(8, 14);
+    const baseDamage = Math.max(1, Phaser.Math.Between(8, 14) - Math.floor(this.playerDefense / 3));
     const damage = this.defending ? Math.ceil(baseDamage / 2) : baseDamage;
     this.playerHp = Math.max(0, this.playerHp - damage);
     this.updatePlayerHp();
@@ -180,7 +191,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private returnToVillage(victory: boolean): void {
-    this.scene.start(this.returnScene, victory ? { questEvent: 'bandit_defeated' } : {});
+    this.scene.start(this.returnScene, {
+      ...(victory ? { questEvent: 'bandit_defeated' } : {}),
+      playerHp: this.playerHp,
+    });
   }
 
   private finishBattle(message: string, victory: boolean): void {
