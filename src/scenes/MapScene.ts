@@ -41,9 +41,11 @@ export class MapScene extends Phaser.Scene {
     const decorations = tilemap.getObjectLayer('decorations');
     decorations?.objects.forEach((object) => {
       if (object.type === 'entrance') {
-        this.add.rectangle(object.x + (object.width ?? 0) / 2, object.y + (object.height ?? 0) / 2, object.width ?? 80, object.height ?? 80, 0xfbbf24, 0.22)
+        const objectX = object.x ?? 0;
+        const objectY = object.y ?? 0;
+        this.add.rectangle(objectX + (object.width ?? 0) / 2, objectY + (object.height ?? 0) / 2, object.width ?? 80, object.height ?? 80, 0xfbbf24, 0.22)
           .setStrokeStyle(2, 0xfef3c7);
-        this.add.text(object.x + (object.width ?? 0) / 2, object.y + (object.height ?? 0) / 2, '入口', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#fffbeb' }).setOrigin(0.5);
+        this.add.text(objectX + (object.width ?? 0) / 2, objectY + (object.height ?? 0) / 2, '入口', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#fffbeb' }).setOrigin(0.5);
       }
     });
     this.add.rectangle(width / 2, height / 2 + 55, width - 120, height - 180, 0xc7a66a, 0.35);
