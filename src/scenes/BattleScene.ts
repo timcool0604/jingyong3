@@ -21,6 +21,13 @@ export class BattleScene extends Phaser.Scene {
   private playerSkills: string[] = [];
   private cooldowns: Record<string, number> = {};
   private defenseBuffTurns = 0;
+  private playerPoisonTurns = 0;
+  private enemyPoisonTurns = 0;
+  private playerStunTurns = 0;
+  private enemyStunTurns = 0;
+  private playerSprite?: Phaser.GameObjects.Arc;
+  private enemySprite?: Phaser.GameObjects.Arc;
+  private battleStatusText!: Phaser.GameObjects.Text;
   private playerHpBar!: Phaser.GameObjects.Rectangle;
   private enemyHpBar!: Phaser.GameObjects.Rectangle;
   private playerHpText!: Phaser.GameObjects.Text;
@@ -64,6 +71,9 @@ export class BattleScene extends Phaser.Scene {
     this.logText = this.add.text(68, 490, '山贼拦住了去路。请选择行动。', {
       fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '20px', color: '#e2e8f0', wordWrap: { width: width - 136 },
     });
+    this.battleStatusText = this.add.text(68, 535, '', {
+      fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#fcd34d',
+    });
 
     this.createActionButton(110, 610, '1 普攻', 'attack');
     this.createActionButton(320, 610, '2 太祖长拳', 'taizu_changquan');
@@ -74,6 +84,7 @@ export class BattleScene extends Phaser.Scene {
     this.actionHint = this.add.text(width / 2, height - 34, '按 1-6 选择行动 · Esc 返回村庄', {
       fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#cbd5e1',
     }).setOrigin(0.5);
+    this.updateBattleStatus();
 
     const keyActions: Array<[number, BattleAction]> = [
       [Phaser.Input.Keyboard.KeyCodes.ONE, 'attack'],
@@ -90,7 +101,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private createFighter(x: number, y: number, name: string, color: number, side: 'player' | 'enemy'): void {
-    this.add.circle(x, y, 58, color, 0.95);
+    const sprite = this.add.circle(x, y, 58, color, 0.95);
     this.add.circle(x, y - 12, 27, 0xfff7ed, 0.75);
     this.add.text(x, y + 80, name, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '24px', color: '#f8fafc', fontStyle: 'bold' }).setOrigin(0.5);
     const barY = y + 118;
@@ -98,11 +109,13 @@ export class BattleScene extends Phaser.Scene {
     const bar = this.add.rectangle(x - 130, barY, 260, 22, side === 'player' ? 0x22c55e : 0xef4444).setOrigin(0, 0.5);
     const hpText = this.add.text(x, barY + 28, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#e2e8f0' }).setOrigin(0.5, 0);
     if (side === 'player') {
+      this.playerSprite = sprite;
       this.playerHpBar = bar;
       this.playerHpText = hpText;
       this.playerMpText = this.add.text(x, barY + 50, '', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#93c5fd' }).setOrigin(0.5, 0);
       this.updatePlayerBars();
     } else {
+      this.enemySprite = sprite;
       this.enemyHpBar = bar;
       this.enemyHpText = hpText;
       this.updateEnemyHp();
@@ -120,6 +133,13 @@ export class BattleScene extends Phaser.Scene {
 
   private chooseAction(action: BattleAction): void {
     if (this.busy || this.resultOpen) return;
+    if (this.playerStunTurns > 0) {
+      this.busy = true;
+      this.playerStunTurns -= 1;
+      this.logText.setText('你被眩晕，无法行动。');
+      this.time.delayedCall(650, () => this.enemyTurn());
+      return;
+    }
     if (action === 'run') {
       this.busy = true;
       this.logText.setText('你施展身法，暂时甩开了山贼。');
@@ -139,6 +159,7 @@ export class BattleScene extends Phaser.Scene {
       this.enemyHp = Math.max(0, this.enemyHp - damage);
       this.updateEnemyHp();
       this.logText.setText(`普通攻击命中山贼，造成 ${damage} 点伤害。`);
+      this.playImpact(this.enemySprite, 0xffffff);
     } else {
       this.useSkill(action);
       return;
@@ -170,9 +191,13 @@ export class BattleScene extends Phaser.Scene {
     } else {
       const damage = Math.round(this.playerAttack * skill.power) + Phaser.Math.Between(2, 6);
       this.enemyHp = Math.max(0, this.enemyHp - damage);
-      this.logText.setText(`${skill.name}命中山贼，造成 ${damage} 点伤害。`);
+      if (skill.effect === 'poison') this.enemyPoisonTurns = 2;
+      this.logText.setText(skill.effect === 'poison'
+        ? `${skill.name}命中山贼，造成 ${damage} 点伤害并施加中毒。`
+        : `${skill.name}命中山贼，造成 ${damage} 点伤害。`);
       this.updateEnemyHp();
     }
+    this.playImpact(this.enemySprite, skill.effect === 'poison' ? 0xa855f7 : 0xfbbf24);
     this.updatePlayerBars();
     this.afterPlayerHit();
   }
@@ -186,14 +211,56 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private enemyTurn(): void {
+    if (this.enemyPoisonTurns > 0) {
+      this.enemyHp = Math.max(0, this.enemyHp - 4);
+      this.enemyPoisonTurns -= 1;
+      this.logText.setText('山贼受到中毒伤害 4 点。');
+      this.updateEnemyHp();
+      if (this.enemyHp <= 0) {
+        this.time.delayedCall(650, () => this.finishBattle('战斗胜利', true));
+        return;
+      }
+    }
+    if (this.enemyStunTurns > 0) {
+      this.enemyStunTurns -= 1;
+      this.logText.setText('山贼处于眩晕状态，无法行动。');
+      this.finishEnemyTurn();
+      return;
+    }
+    const aiRoll = Phaser.Math.Between(1, 100);
+    if (aiRoll <= 25) {
+      this.playerPoisonTurns = 2;
+      this.logText.setText('山贼投掷毒镖，你中毒了。');
+      this.playImpact(this.playerSprite, 0xa855f7);
+      this.finishEnemyTurn();
+      return;
+    }
+    if (aiRoll <= 35) {
+      this.playerStunTurns = 1;
+      this.logText.setText('山贼的重击让你陷入眩晕。');
+      this.playImpact(this.playerSprite, 0xfbbf24);
+      this.finishEnemyTurn();
+      return;
+    }
     const defense = this.playerDefense + (this.defenseBuffTurns > 0 ? 6 : 0);
     const baseDamage = Math.max(1, Phaser.Math.Between(8, 14) - Math.floor(defense / 3));
     const damage = this.defending ? Math.ceil(baseDamage / 2) : baseDamage;
     this.playerHp = Math.max(0, this.playerHp - damage);
     this.updatePlayerBars();
     this.logText.setText(`山贼反击，造成 ${damage} 点伤害。`);
+    this.playImpact(this.playerSprite, 0xef4444);
     this.defending = false;
     this.defenseBuffTurns = Math.max(0, this.defenseBuffTurns - 1);
+    this.finishEnemyTurn();
+  }
+
+  private finishEnemyTurn(): void {
+    if (this.playerPoisonTurns > 0) {
+      this.playerHp = Math.max(0, this.playerHp - 3);
+      this.playerPoisonTurns -= 1;
+      this.logText.setText(`${this.logText.text} 你受到中毒伤害 3 点。`);
+      this.updatePlayerBars();
+    }
     Object.keys(this.cooldowns).forEach((id) => { this.cooldowns[id] = Math.max(0, this.cooldowns[id] - 1); });
     if (this.playerHp <= 0) {
       this.time.delayedCall(650, () => this.finishBattle('战斗失败', false));
@@ -201,6 +268,23 @@ export class BattleScene extends Phaser.Scene {
     }
     this.busy = false;
     this.actionHint.setText('按 1-6 选择行动 · Esc 返回村庄');
+    this.updateBattleStatus();
+  }
+
+  private playImpact(target: Phaser.GameObjects.Arc | undefined, color: number): void {
+    if (!target) return;
+    const original = target.fillColor;
+    target.setFillStyle(color);
+    this.tweens.add({ targets: target, scale: 1.25, alpha: 0.65, duration: 120, yoyo: true,
+      onComplete: () => target.setFillStyle(original) });
+  }
+
+  private updateBattleStatus(): void {
+    const effects: string[] = [];
+    if (this.playerPoisonTurns > 0) effects.push(`中毒 ${this.playerPoisonTurns}`);
+    if (this.playerStunTurns > 0) effects.push(`眩晕 ${this.playerStunTurns}`);
+    if (this.defenseBuffTurns > 0) effects.push(`金钟罩 ${this.defenseBuffTurns}`);
+    this.battleStatusText?.setText(effects.length > 0 ? `状态：${effects.join(' · ')}` : '状态：正常');
   }
 
   private updatePlayerBars(): void {

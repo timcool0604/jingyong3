@@ -16,12 +16,12 @@ export interface SkillDefinition {
   requiredLevel: number;
   cost: number;
   cooldown: number;
-  effect?: 'damage' | 'defenseBuff';
+  effect?: 'damage' | 'defenseBuff' | 'poison';
 }
 
 export const SKILL_DEFINITIONS: SkillDefinition[] = [
   { id: 'taizu_changquan', name: '太祖长拳', description: '刚猛的基础拳法，造成较高伤害。', power: 1.35, requiredLevel: 2, cost: 10, cooldown: 0, effect: 'damage' },
-  { id: 'iron_palm', name: '铁砂掌', description: '沉重掌力，伤害更高但需要冷却。', power: 1.7, requiredLevel: 3, cost: 18, cooldown: 2, effect: 'damage' },
+  { id: 'iron_palm', name: '铁砂掌', description: '沉重掌力，伤害更高并附带中毒。', power: 1.7, requiredLevel: 3, cost: 18, cooldown: 2, effect: 'poison' },
   { id: 'golden_bell', name: '金钟罩', description: '强化护体真气，短时间提升防御。', power: 0, requiredLevel: 2, cost: 12, cooldown: 3, effect: 'defenseBuff' },
 ];
 
