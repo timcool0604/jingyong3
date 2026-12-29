@@ -13,3 +13,15 @@ GitHub Actions 配置位于 `.github/workflows/ci.yml`。
 2. 使用 `npm ci` 安装锁定版本依赖
 3. 运行 Vitest 数据校验、任务系统、技能、商店和存档迁移测试
 4. 运行 `npm run build` 检查生产构建
+5. 安装 Playwright Chromium 及系统依赖
+6. 运行 `npm run test:e2e`，覆盖 Village、Battle、Map 和 Settings 浏览器流程
+7. 上传 Playwright HTML 报告、JUnit 报告、失败截图、视频和 trace，保留 14 天
+
+本地复现浏览器端 CI 流程可以执行：
+
+```bash
+npx playwright install --with-deps chromium
+npm run test:e2e
+```
+
+GitHub Actions 产物名称为 `playwright-report-<run-id>`。HTML 报告位于 `playwright-report/`，JUnit 报告位于 `test-results/e2e-junit.xml`。

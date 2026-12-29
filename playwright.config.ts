@@ -5,7 +5,11 @@ export default defineConfig({
   timeout: 30_000,
   fullyParallel: false,
   workers: 1,
-  reporter: [['list']],
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'test-results/e2e-junit.xml' }],
+  ],
   use: {
     baseURL: 'http://127.0.0.1:5173',
     viewport: { width: 1280, height: 720 },
