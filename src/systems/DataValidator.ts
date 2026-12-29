@@ -179,6 +179,8 @@ export function validateNpcDialogues(value: unknown): string[] {
       if (!dialogue || typeof dialogue !== 'object') return;
       const lines = (dialogue as Record<string, unknown>).lines;
       if (!Array.isArray(lines) || lines.some((line) => typeof line !== 'string' || !line)) errors.push(`npcs[${index}].dialogues[${dialogueIndex}].lines 必须是非空字符串数组`);
+      const condition = (dialogue as Record<string, unknown>).condition;
+      if (condition !== undefined && (!condition || typeof condition !== 'object')) errors.push(`npcs[${index}].dialogues[${dialogueIndex}].condition 必须是对象`);
     });
   });
   return errors;

@@ -3,9 +3,9 @@ import { AREA_DEFINITIONS, WorldManager, type AreaId } from '../systems/WorldMan
 import { getCollisionRects, type TiledMapData } from '../systems/TiledImporter';
 import { DesktopSettings } from '../systems/DesktopSettings';
 import { InputManager } from '../systems/InputManager';
-import { resolveMapEnemySpawn } from '../systems/SceneDataResolver';
+import { advanceEnemyRespawn, resolveMapEnemySpawn } from '../systems/SceneDataResolver';
 
-type MapSceneData = { areaId?: AreaId };
+type MapSceneData = { areaId?: AreaId; battleOutcome?: 'victory' | 'defeat'; enemyType?: string };
 
 export class MapScene extends Phaser.Scene {
   private areaId: AreaId = 'village';
@@ -21,6 +21,9 @@ export class MapScene extends Phaser.Scene {
   private collisionRects: Phaser.Geom.Rectangle[] = [];
   private enemy?: Phaser.GameObjects.Arc;
   private enemyType = '';
+  private enemyRespawnRemaining = 0;
+  private enemyRespawnText?: Phaser.GameObjects.Text;
+  private lastRespawnTick = 0;
 
   constructor() { super('MapScene'); }
 
@@ -71,12 +74,15 @@ export class MapScene extends Phaser.Scene {
     this.statusText = this.add.text(40, height - 42, '状态：探索中', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#f0fdf4' });
     this.add.text(width - 40, height - 42, '方向键/WASD 移动 · E 触发事件 · Esc 返回村庄', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#eff6ff' }).setOrigin(1, 0);
     this.loadTiledCollision();
-    if (this.areaId !== 'village') {
-      const spawn = resolveMapEnemySpawn(this.registry.get('maps'), this.areaId) ?? { enemyType: this.areaId === 'forest' ? 'forest_wolf' : 'ferry_pirate', x: width / 2 - 210, y: height / 2 + 10 };
-      this.enemyType = spawn.enemyType;
-      const enemyData = (this.registry.get('enemies') as Record<string, { name?: string; color?: number }> | undefined)?.[this.enemyType];
-      this.enemy = this.add.circle(spawn.x, spawn.y, 25, enemyData?.color ?? (this.areaId === 'forest' ? 0x166534 : 0x7c2d12));
-      this.add.text(this.enemy.x, this.enemy.y + 38, enemyData?.name ?? (this.areaId === 'forest' ? '青狼' : '水匪'), { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
+    const spawn = resolveMapEnemySpawn(this.registry.get('maps'), this.areaId);
+    if (this.areaId !== 'village' && data.battleOutcome === 'victory' && data.enemyType && spawn) {
+      this.enemyType = data.enemyType;
+      this.enemyRespawnRemaining = spawn.respawnTurns ?? 3;
+      this.lastRespawnTick = this.time.now;
+      this.enemyRespawnText = this.add.text(width / 2 - 210, height / 2 + 62, `敌人将在 ${this.enemyRespawnRemaining} 秒后出现`, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fde68a', backgroundColor: '#451a03aa', padding: { x: 5, y: 3 } }).setOrigin(0.5);
+    } else if (this.areaId !== 'village') {
+      const activeSpawn = spawn ?? { enemyType: this.areaId === 'forest' ? 'forest_wolf' : 'ferry_pirate', x: width / 2 - 210, y: height / 2 + 10 };
+      this.spawnEnemy(activeSpawn.enemyType, activeSpawn.x, activeSpawn.y);
     }
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = { up: this.inputManager.createKey(this, 'up'), down: this.inputManager.createKey(this, 'down'), left: this.inputManager.createKey(this, 'left'), right: this.inputManager.createKey(this, 'right') };
@@ -91,6 +97,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   update(): void {
+    this.updateEnemyRespawn();
     if (Phaser.Input.Keyboard.JustDown(this.exitKey)) {
       this.scene.start('VillageScene', { areaId: this.areaId });
       return;
@@ -109,6 +116,28 @@ export class MapScene extends Phaser.Scene {
         this.scene.start('VillageScene', { areaId: this.areaId, mapEvent: this.areaId === 'forest' ? 'forest_herb_found' : 'ferry_waypoint_found' });
       }
     }
+  }
+
+  private spawnEnemy(enemyType: string, x: number, y: number): void {
+    const enemyData = (this.registry.get('enemies') as Record<string, { name?: string; color?: number }> | undefined)?.[enemyType];
+    this.enemyType = enemyType;
+    this.enemy = this.add.circle(x, y, 25, enemyData?.color ?? 0x7c2d12);
+    this.add.text(x, y + 38, enemyData?.name ?? enemyType, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '15px', color: '#fff7ed' }).setOrigin(0.5);
+  }
+
+  private updateEnemyRespawn(): void {
+    if (this.enemy || this.enemyRespawnRemaining <= 0) return;
+    const now = this.time.now;
+    if (now - this.lastRespawnTick < 1000) return;
+    const elapsed = now - this.lastRespawnTick;
+    this.lastRespawnTick = now;
+    this.enemyRespawnRemaining = advanceEnemyRespawn(this.enemyRespawnRemaining, elapsed);
+    if (this.enemyRespawnRemaining <= 0) {
+      const spawn = resolveMapEnemySpawn(this.registry.get('maps'), this.areaId);
+      if (spawn) this.spawnEnemy(spawn.enemyType, spawn.x, spawn.y);
+      this.enemyRespawnText?.destroy();
+      this.enemyRespawnText = undefined;
+    } else this.enemyRespawnText?.setText(`敌人将在 ${this.enemyRespawnRemaining} 秒后出现`);
   }
 
   private movePlayer(): void {
