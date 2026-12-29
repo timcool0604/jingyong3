@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { SaveManager, type SaveData } from '../save/SaveManager';
 
 type DirectionKeys = {
   up: Phaser.Input.Keyboard.Key;
@@ -14,6 +15,8 @@ export class VillageScene extends Phaser.Scene {
   private interactKey!: Phaser.Input.Keyboard.Key;
   private menuKey!: Phaser.Input.Keyboard.Key;
   private battleKey!: Phaser.Input.Keyboard.Key;
+  private saveKey!: Phaser.Input.Keyboard.Key;
+  private loadKey!: Phaser.Input.Keyboard.Key;
   private statusText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
   private dialoguePanel?: Phaser.GameObjects.Rectangle;
@@ -50,6 +53,8 @@ export class VillageScene extends Phaser.Scene {
     this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.menuKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     this.battleKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B);
+    this.saveKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F5);
+    this.loadKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.F9);
 
     this.add.text(32, 24, '青石村', {
       fontFamily: 'Microsoft YaHei, sans-serif',
@@ -68,7 +73,7 @@ export class VillageScene extends Phaser.Scene {
       fontSize: '16px',
       color: '#dcfce7',
     });
-    this.hintText = this.add.text(width - 32, height - 40, '方向键/WASD 移动 · E 对话 · Esc 主菜单', {
+    this.hintText = this.add.text(width - 32, height - 40, '方向键/WASD 移动 · E 交互 · F5 保存 · F9 读档 · Esc 主菜单', {
       fontFamily: 'Microsoft YaHei, sans-serif',
       fontSize: '16px',
       color: '#e2e8f0',
@@ -91,13 +96,13 @@ export class VillageScene extends Phaser.Scene {
     const npcDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y);
     const banditDistance = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.bandit.x, this.bandit.y);
     if (banditDistance < 105) {
-      this.hintText.setText('按 E 与山贼交战 · B 直接进入战斗 · Esc 主菜单');
+      this.hintText.setText('按 E 与山贼交战 · B 直接进入战斗 · F5 保存 · F9 读档');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey) || Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
     } else if (npcDistance < 92) {
-      this.hintText.setText('按 E 与村口老人交谈 · Esc 主菜单');
+      this.hintText.setText('按 E 与村口老人交谈 · F5 保存 · F9 读档');
       if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.openDialogue();
     } else {
-      this.hintText.setText('方向键/WASD 移动 · E 交互 · B 战斗 · Esc 主菜单');
+      this.hintText.setText('方向键/WASD 移动 · E 交互 · B 战斗 · F5 保存 · F9 读档');
       if (Phaser.Input.Keyboard.JustDown(this.battleKey)) this.startBattle();
     }
   }
@@ -203,6 +208,33 @@ export class VillageScene extends Phaser.Scene {
     this.statusText.setText(`状态：探索中  X ${Math.round(nextX)}  Y ${Math.round(nextY)}`);
   }
 
+  private async saveGame(): Promise<void> {
+    const data: SaveData = {
+      version: 1,
+      scene: 'VillageScene',
+      savedAt: new Date().toISOString(),
+      player: { x: this.player.x, y: this.player.y },
+    };
+    await SaveManager.save(data);
+    this.statusText.setText(`状态：已保存 ${new Date(data.savedAt).toLocaleTimeString()}`);
+  }
+
+  private async loadGame(): Promise<void> {
+    const data = await SaveManager.load();
+    if (!data || data.version !== 1 || data.scene !== 'VillageScene') {
+      this.statusText.setText('状态：没有可用存档');
+      return;
+    }
+    const x = Phaser.Math.Clamp(data.player.x, 56, this.scale.width - 56);
+    const y = Phaser.Math.Clamp(data.player.y, 116, this.scale.height - 88);
+    const playerBounds = new Phaser.Geom.Circle(x, y, 22);
+    if (this.obstacles.some((obstacle) => Phaser.Geom.Intersects.CircleToRectangle(playerBounds, obstacle))) {
+      this.statusText.setText('状态：存档位置不可用，保留当前位置');
+      return;
+    }
+    this.player.setPosition(x, y);
+    this.statusText.setText(`状态：已读档 ${new Date(data.savedAt).toLocaleTimeString()}`);
+  }
   private startBattle(): void {
     this.scene.start('BattleScene', { returnScene: 'VillageScene' });
   }
@@ -254,5 +286,6 @@ export class VillageScene extends Phaser.Scene {
     this.hintText.setVisible(true);
   }
 }
+
 
 
