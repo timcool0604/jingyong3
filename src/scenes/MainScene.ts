@@ -60,10 +60,10 @@ export class MainScene extends Phaser.Scene {
     let x = 0;
     let y = 0;
 
-    if (this.cursors.left.isDown || this.wasd.left.isDown) x -= 1;
-    if (this.cursors.right.isDown || this.wasd.right.isDown) x += 1;
-    if (this.cursors.up.isDown || this.wasd.up.isDown) y -= 1;
-    if (this.cursors.down.isDown || this.wasd.down.isDown) y += 1;
+    if (this.cursors?.left?.isDown || this.wasd?.left?.isDown) x -= 1;
+    if (this.cursors?.right?.isDown || this.wasd?.right?.isDown) x += 1;
+    if (this.cursors?.up?.isDown || this.wasd?.up?.isDown) y -= 1;
+    if (this.cursors?.down?.isDown || this.wasd?.down?.isDown) y += 1;
 
     if (x !== 0 || y !== 0) {
       const length = Math.hypot(x, y);
