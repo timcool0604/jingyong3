@@ -20,12 +20,32 @@ export class MapScene extends Phaser.Scene {
 
   constructor() { super('MapScene'); }
 
+  init(data: MapSceneData = {}): void {
+    this.areaId = data.areaId ?? 'village';
+  }
+
+  preload(): void {
+    this.load.tilemapTiledJSON(`map-${this.areaId}`, `assets/maps/${this.areaId}.json`);
+    this.load.svg('world_tiles', 'assets/maps/world_tiles.svg', { width: 128, height: 128 });
+  }
+
   create(data: MapSceneData = {}): void {
     this.areaId = data.areaId ?? 'village';
     const area = AREA_DEFINITIONS.find((entry) => entry.id === this.areaId) ?? AREA_DEFINITIONS[0];
     const { width, height } = this.scale;
     const colors: Record<AreaId, number> = { village: 0x79a95a, forest: 0x285c38, ferry: 0x3b82a6 };
     this.add.rectangle(width / 2, height / 2, width, height, colors[this.areaId]);
+    const tilemap = this.make.tilemap({ key: `map-${this.areaId}` });
+    const tileset = tilemap.addTilesetImage('world_tiles', 'world_tiles');
+    if (tileset) tilemap.createLayer('ground', tileset, 0, 0);
+    const decorations = tilemap.getObjectLayer('decorations');
+    decorations?.objects.forEach((object) => {
+      if (object.type === 'entrance') {
+        this.add.rectangle(object.x + (object.width ?? 0) / 2, object.y + (object.height ?? 0) / 2, object.width ?? 80, object.height ?? 80, 0xfbbf24, 0.22)
+          .setStrokeStyle(2, 0xfef3c7);
+        this.add.text(object.x + (object.width ?? 0) / 2, object.y + (object.height ?? 0) / 2, '入口', { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '16px', color: '#fffbeb' }).setOrigin(0.5);
+      }
+    });
     this.add.rectangle(width / 2, height / 2 + 55, width - 120, height - 180, 0xc7a66a, 0.35);
     this.add.text(38, 28, area.name, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '34px', color: '#f8fafc', fontStyle: 'bold' });
     this.add.text(40, 76, area.description, { fontFamily: 'Microsoft YaHei, sans-serif', fontSize: '18px', color: '#e0f2fe' });
