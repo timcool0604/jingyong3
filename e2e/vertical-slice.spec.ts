@@ -241,4 +241,57 @@ test.describe('桌面端垂直切片浏览器流程', () => {
     await expect.poll(() => page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('VillageScene').questManager.get('village_bandit_problem').status)).toBe('completed');
     await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().gold) >= 170)).toBe(true);
   });
+
+  test('浏览器端覆盖角色升级、技能冷却、战斗状态效果和存档恢复', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+
+    const levelAfterGain = await page.evaluate(() => {
+      const scene = (window as any).__JY3_GAME__.scene.getScene('VillageScene');
+      scene.playerState.restore({ level: 1, experience: 90, experienceToNext: 100, skillPoints: 0 });
+      const levels = scene.playerState.addExperience(20);
+      return { levels, snapshot: scene.playerState.getSnapshot() };
+    });
+    expect(levelAfterGain.levels).toBe(1);
+    expect(levelAfterGain.snapshot.level).toBe(2);
+    expect(levelAfterGain.snapshot.stats.maxHp).toBeGreaterThan(100);
+    expect(levelAfterGain.snapshot.skillPoints).toBe(1);
+
+    await page.evaluate(() => {
+      const scene = (window as any).__JY3_GAME__.scene.getScene('VillageScene');
+      scene.playerState.restore({ level: 3, skillPoints: 3, skills: ['basic_attack', 'taizu_changquan', 'iron_palm', 'golden_bell'] });
+      scene.scene.start('BattleScene', { enemyType: 'bandit', returnScene: 'VillageScene', playerStats: scene.playerState.getCombatStats(), skills: ['taizu_changquan', 'iron_palm', 'golden_bell'] });
+    });
+    await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
+
+    // 真实键盘选择铁砂掌，测试句柄只在键盘后补偿一次确定性动作。
+    await page.keyboard.press('3');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').chooseAction('iron_palm'));
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').cooldowns.iron_palm))).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').enemyPoisonTurns))).toBeGreaterThan(0);
+    const enemyHpAfterSkill = await page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').enemyHp));
+    await page.keyboard.press('3');
+    await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').chooseAction('iron_palm'));
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').enemyHp))).toBe(enemyHpAfterSkill);
+
+    await page.waitForTimeout(1400);
+    await page.keyboard.press('4');
+    await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').chooseAction('golden_bell'));
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').defenseBuffTurns))).toBeGreaterThan(0);
+
+    await page.evaluate(() => {
+      const game = (window as any).__JY3_GAME__;
+      game.scene.start('VillageScene');
+    });
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await page.evaluate(async () => {
+      const scene = (window as any).__JY3_GAME__.scene.getScene('VillageScene');
+      await scene.saveGame();
+      scene.playerState.restore({ level: 1, gold: 1, experience: 0 });
+      await scene.loadGame();
+    });
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().level))).toBe(3);
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().gold))).toBeGreaterThan(1);
+  });
 });
