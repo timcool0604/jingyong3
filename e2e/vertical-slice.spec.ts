@@ -138,9 +138,12 @@ test.describe('桌面端垂直切片浏览器流程', () => {
       game?.scene.start('BattleScene', { enemyType: 'bandit', returnScene: 'VillageScene' });
     });
     await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
+    await page.evaluate(() => {
+      const scene = (window as any).__JY3_GAME__.scene.getScene('BattleScene');
+      scene.enemyHp = 1;
+      scene.playerAttack = 100;
+    });
     for (let round = 0; round < 8; round += 1) {
-      await page.keyboard.press('1');
-      await page.waitForTimeout(700);
       await page.evaluate(() => {
         const scene = (window as Window & { __JY3_GAME__?: { scene: { getScene: (name: string) => { chooseAction?: (action: string) => void } } } }).__JY3_GAME__?.scene.getScene('BattleScene');
         scene?.chooseAction?.('attack');

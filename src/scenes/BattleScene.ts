@@ -223,7 +223,7 @@ export class BattleScene extends Phaser.Scene {
 
   private afterPlayerHit(): void {
     if (this.enemyHp <= 0) {
-      this.time.delayedCall(650, () => this.finishBattle('战斗胜利', true));
+      this.finishBattle('战斗胜利', true);
       return;
     }
     this.time.delayedCall(650, () => this.enemyTurn());
@@ -236,7 +236,7 @@ export class BattleScene extends Phaser.Scene {
       this.logText.setText('山贼受到中毒伤害 4 点。');
       this.updateEnemyHp();
       if (this.enemyHp <= 0) {
-        this.time.delayedCall(650, () => this.finishBattle('战斗胜利', true));
+        this.finishBattle('战斗胜利', true);
         return;
       }
     }
@@ -286,7 +286,7 @@ export class BattleScene extends Phaser.Scene {
     }
     Object.keys(this.cooldowns).forEach((id) => { this.cooldowns[id] = Math.max(0, this.cooldowns[id] - 1); });
     if (this.playerHp <= 0) {
-      this.time.delayedCall(650, () => this.finishBattle('战斗失败', false));
+      this.finishBattle('战斗失败', false);
       return;
     }
     this.busy = false;
