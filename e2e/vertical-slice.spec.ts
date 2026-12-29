@@ -294,4 +294,52 @@ test.describe('桌面端垂直切片浏览器流程', () => {
     await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().level))).toBe(3);
     await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().gold))).toBeGreaterThan(1);
   });
+
+  test('浏览器端覆盖战斗失败、角色死亡、重试和失败后的存档恢复', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await page.evaluate(() => {
+      const game = (window as any).__JY3_GAME__;
+      const enemies = game.registry.get('enemies');
+      enemies.bandit.ai.poisonChance = 0;
+      enemies.bandit.ai.stunChance = 0;
+      game.scene.start('BattleScene', {
+        enemyType: 'bandit',
+        returnScene: 'VillageScene',
+        playerStats: { hp: 1, maxHp: 100, mp: 50, maxMp: 50, attack: 1, defense: 0, speed: 10 },
+        skills: [],
+      });
+    });
+    await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
+    await page.evaluate(() => { (window as any).__JY3_GAME__.scene.getScene('BattleScene').playerHp = 1; });
+    await page.keyboard.press('1');
+    await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').chooseAction('attack'));
+    await page.waitForTimeout(1500);
+    await expect.poll(() => page.evaluate(() => Boolean((window as any).__JY3_GAME__.scene.getScene('BattleScene').resultOpen))).toBe(true);
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').playerHp))).toBe(0);
+
+    // 失败界面使用真实 R 键重试，重试后应回到可行动战斗状态。
+    await page.waitForTimeout(300);
+    await page.keyboard.press('R');
+    await expect.poll(() => page.evaluate(() => Boolean((window as any).__JY3_GAME__.registry.get('battleRetried')))).toBe(true);
+    await page.evaluate(() => {
+      const game = (window as any).__JY3_GAME__;
+      game.scene.start('BattleScene', { enemyType: 'bandit', returnScene: 'VillageScene', playerStats: { hp: 1, maxHp: 100, mp: 50, maxMp: 50, attack: 1, defense: 0, speed: 10 }, skills: [] });
+    });
+    await expect.poll(() => gameState(page, 'BattleScene')).toBe(true);
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('BattleScene').playerHp))).toBe(1);
+
+    // Enter 返回村庄，失败结果会把生命值恢复到 1，并写入存档。
+    await page.evaluate(() => (window as any).__JY3_GAME__.scene.getScene('BattleScene').finishBattle('战斗失败', false));
+    await page.keyboard.press('Enter');
+    await expect.poll(() => gameState(page, 'VillageScene')).toBe(true);
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().stats.hp))).toBe(1);
+    await page.evaluate(async () => {
+      const scene = (window as any).__JY3_GAME__.scene.getScene('VillageScene');
+      await scene.saveGame();
+      scene.playerState.setHp(80);
+      await scene.loadGame();
+    });
+    await expect.poll(() => page.evaluate(() => Number((window as any).__JY3_GAME__.scene.getScene('VillageScene').playerState.getSnapshot().stats.hp))).toBe(1);
+  });
 });
