@@ -84,6 +84,8 @@ export class VillageScene extends Phaser.Scene {
   create(data: VillageSceneData = {}): void {
     this.questManager.loadDefinitions(this.registry.get('quests'));
     this.playerState.loadSkillDefinitions(this.registry.get('skills'));
+    this.playerState.loadCharacterData(this.registry.get('characters'));
+    this.shopManager.loadData(this.registry.get('shop'), this.registry.get('items'));
     const { width, height } = this.scale;
     const centerX = width / 2;
     const centerY = height / 2;

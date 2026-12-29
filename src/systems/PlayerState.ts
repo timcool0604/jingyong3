@@ -81,6 +81,13 @@ export class PlayerStateManager {
     }
   }
 
+  loadCharacterData(raw: unknown): void {
+    if (!Array.isArray(raw) || !raw[0]) return;
+    const character = raw[0] as { stats?: PlayerStats; startingGold?: number };
+    if (character.stats) this.state.stats = { ...this.state.stats, ...character.stats };
+    if (typeof character.startingGold === 'number' && this.state.gold === 50) this.state.gold = character.startingGold;
+  }
+
   restore(snapshot?: Partial<PlayerSnapshot>): void {
     if (!snapshot) return;
     if (snapshot.stats) this.state.stats = { ...this.state.stats, ...snapshot.stats };

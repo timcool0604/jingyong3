@@ -11,7 +11,13 @@ export const SHOP_ITEMS: ShopItem[] = [
 ];
 
 export class ShopManager {
+  private items: ShopItem[] = SHOP_ITEMS.map((item) => ({ ...item }));
+  loadData(rawShop: unknown, rawItems: unknown): void {
+    if (!Array.isArray(rawShop) || !Array.isArray(rawItems)) return;
+    const itemMap = new Map((rawItems as InventoryItem[]).map((item) => [item.id, item]));
+    this.items = (rawShop as Array<{ itemId: string; price: number }>).map((entry) => ({ ...itemMap.get(entry.itemId), id: entry.itemId, quantity: 1, price: entry.price } as ShopItem)).filter((item) => !!item.name);
+  }
   getItems(): ShopItem[] {
-    return SHOP_ITEMS.map((item) => ({ ...item }));
+    return this.items.map((item) => ({ ...item }));
   }
 }
